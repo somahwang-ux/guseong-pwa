@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>구성기학 길방위 지도</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#b45309">
+<meta name="description" content="본명성·월명성·일명성·시명성과 8방위 길방위를 지도 위에 겹쳐 보는 구성기학 취기(吉方取り) 계산기.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="길방위지도">
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card: #ffffff;
+    --card-2: #f0ede6;
+    --ink: #1c1917;
+    --muted: #6b655e;
+    --border: #e2ddd3;
+    --accent: #b45309;
+    --accent-soft: rgba(180, 83, 9, 0.1);
+    --long: #10b981;
+    --day: #3b82f6;
+    --hour: #f59e0b;
+    --bad: #64748b;
+    --danger: #dc2626;
+    --hanji: #f8f1e3;
+    --hanji-box: #f2e8d4;
+    --hanji-line: #d6c7ae;
+    --hanji-ink: #3b2a1a;
+    --hanji-muted: #75624e;
+    --shadow: 0 2px 10px rgba(28, 25, 23, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111318;
+      --card: #1a1d24;
+      --card-2: #222630;
+      --ink: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2d323e;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --hanji: #1e1b16;
+      --hanji-box: #29241c;
+      --hanji-line: #42382b;
+      --hanji-ink: #f3e8d2;
+      --hanji-muted: #b5a48b;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    padding: 12px 12px calc(30px + env(safe-area-inset-bottom));
+  }
+  .shell {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .top-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 5px;
+    box-shadow: var(--shadow);
+  }
+  .nav-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .nav-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 860px) {
+    .wrap {
+      grid-template-columns: 1.05fr 0.95fr;
+      align-items: start;
+    }
+    .col-left { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .col-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  }
+  .col-left, .col-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .hidden { display: none !important; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  .header-card { display: flex; flex-direction: column; gap: 10px; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .title {
+    font-family: Hahmlet, Pretendard, serif;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .sub-meta { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 11.5px; color: var(--muted); }
+  .star-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .star-pill {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 6px;
+    text-align: center;
+  }
+  .star-pill .lbl { font-size: 10.5px; color: var(--muted); display: block; }
+  .star-pill .val { font-size: 13px; font-weight: 700; display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .star-pill .num { font-family: "JetBrains Mono", monospace; color: var(--accent); margin-right: 2px; }
+
+  .date-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+  .btn-step {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .date-center { text-align: center; min-width: 0; cursor: pointer; padding: 3px 8px; border-radius: 10px; }
+  .date-center:hover { background: var(--card-2); }
+  .date-main { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 14.5px; font-weight: 700; }
+  .date-sub { font-size: 11.5px; color: var(--muted); }
+  .date-hint { font-size: 10.5px; color: var(--accent); font-weight: 600; margin-top: 1px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip-group {
+    display: inline-flex;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 2px;
+    gap: 2px;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .chip {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip.active { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .chip.active[data-layer="long"], .chip.active[data-sort="long"] { color: var(--long); }
+  .chip.active[data-layer="day"], .chip.active[data-sort="day"] { color: var(--day); }
+  .chip.active[data-layer="hour"], .chip.active[data-sort="hour"] { color: var(--hour); }
+
+  .map-stage {
+    position: relative;
+    width: 100%;
+    height: 350px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #dfe6e2;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+  .map-stage:active { cursor: grabbing; }
+  .map-tiles { position: absolute; inset: 0; overflow: hidden; }
+  .map-tiles img { position: absolute; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+  .map-attrib {
+    position: absolute; right: 6px; bottom: 4px; font-size: 9px; color: #333;
+    background: rgba(255,255,255,0.78); padding: 1px 5px; border-radius: 4px; pointer-events: none;
+  }
+  .map-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .map-stage svg .tap-badge { pointer-events: auto; cursor: pointer; }
+  .map-zoom-ctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+  .map-zoom-ctl button {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.94); color: #1c1917; font-size: 17px; font-weight: 700;
+    line-height: 1; cursor: pointer; box-shadow: 0 1px 5px rgba(0,0,0,0.18); font-family: inherit;
+  }
+  .map-zoom-ctl button:active { transform: scale(0.94); }
+  .map-sector-toggle {
+    position: absolute; top: 8px; left: 8px; z-index: 3;
+    background: rgba(28, 25, 23, 0.78); color: #fff; border: 0; border-radius: 999px;
+    font-size: 11px; font-weight: 700; padding: 4px 10px; cursor: pointer; font-family: inherit;
+  }
+  .map-sector-toggle.off { background: rgba(255,255,255,0.94); color: #1c1917; border: 1px solid var(--border); }
+  .map-lock-note { margin-top: 6px; font-size: 11px; color: var(--muted); line-height: 1.45; }
+  .map-badge-top {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    background: rgba(28, 25, 23, 0.78); color: #fff;
+    font-family: "JetBrains Mono", Pretendard, monospace;
+    font-size: 11px; padding: 3px 9px; border-radius: 999px; pointer-events: none; white-space: nowrap;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; font-size: 11.5px; color: var(--muted); align-items: center; }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .addr-bar {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted);
+  }
+  .addr-bar a { color: var(--accent); text-decoration: none; font-weight: 600; white-space: nowrap; }
+
+  .chigi-card { border-left: 4px solid var(--accent); }
+  .chigi-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .chigi-title { font-size: 14.5px; font-weight: 700; margin: 0; }
+  .chigi-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  .chigi-tab {
+    border: 1px solid var(--border); background: var(--card-2); color: var(--ink);
+    border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .chigi-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chigi-box { background: var(--card-2); border-radius: 12px; padding: 11px 12px; font-size: 12.5px; }
+  .chigi-row { margin-bottom: 6px; }
+  .chigi-row:last-child { margin-bottom: 0; }
+  .chigi-lbl { font-weight: 700; color: var(--accent); margin-right: 4px; }
+  .chigi-row.depart { border-top: 1px dashed var(--border); padding-top: 6px; margin-top: 7px; }
+  .chigi-row.depart .chigi-lbl { color: #0f766e; }
+  .chigi-quad-note {
+    background: rgba(180, 83, 9, 0.12); border: 1px solid rgba(180, 83, 9, 0.35);
+    border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.5; margin-bottom: 8px;
+  }
+  .chigi-empty { font-size: 12.5px; color: var(--muted); padding: 6px 0; }
+
+  .sec-title { font-size: 14px; font-weight: 700; margin: 0 0 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .input-row { display: flex; gap: 6px; }
+  input[type="text"], input[type="date"], input[type="time"] {
+    width: 100%; min-width: 0; background: var(--card-2); border: 1px solid var(--border);
+    color: var(--ink); border-radius: 10px; padding: 8px 10px; font-size: 13px; font-family: inherit;
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff; border: 0; border-radius: 10px;
+    padding: 8px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .btn-primary:disabled { opacity: 0.6; }
+  .toggle-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 14px; padding-top: 4px; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; user-select: none; }
+  .chk input { width: 15px; height: 15px; accent-color: var(--accent); }
+  .status-msg { font-size: 11.5px; color: var(--accent); margin-top: 4px; min-height: 16px; }
+
+  .grids-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 420px) { .grids-wrap { grid-template-columns: 1fr; } }
+  .board-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px; }
+  .board-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+  .board-head span.sub { font-size: 10.5px; font-weight: 500; color: var(--muted); }
+  .loshu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .cell {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 3px; text-align: center; min-height: 54px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  .cell.center-cell { background: var(--accent-soft); border-color: var(--accent); }
+  .cell.good-long { box-shadow: inset 0 0 0 2px var(--long); }
+  .cell.good-day { box-shadow: inset 0 0 0 2px var(--day); }
+  .cell .dir { font-size: 9.5px; color: var(--muted); }
+  .cell .st { font-size: 12px; font-weight: 700; margin: 1px 0; }
+  .cell .tags { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; }
+  .tag { font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 4px; line-height: 1.2; }
+  .tag.sal { background: rgba(220, 38, 38, 0.14); color: var(--danger); }
+  .tag.me { background: rgba(16, 185, 129, 0.15); color: var(--long); }
+
+  .sort-summary {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; font-size: 12px; margin-bottom: 8px;
+    display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
+  }
+  .dir-list { display: flex; flex-direction: column; gap: 6px; }
+  .dir-row {
+    display: grid; grid-template-columns: 58px 1fr; gap: 8px; align-items: center;
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; font-size: 12px; cursor: pointer;
+  }
+  .dir-row.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .dir-name { font-weight: 700; font-size: 13px; }
+  .dir-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 3px; }
+  .badge { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; color: #fff; }
+  .badge.long { background: var(--long); }
+  .badge.day { background: var(--day); }
+  .badge.hour { background: var(--hour); color: #1c1917; }
+  .badge.bad { background: var(--bad); }
+  .dir-detail { font-size: 11px; color: var(--muted); }
+
+  /* Chigi Travel (취기여행 계산표) */
+  .hanji-sheet {
+    background: var(--hanji);
+    color: var(--hanji-ink);
+    border: 1px solid var(--hanji-line);
+    border-radius: 18px;
+    padding: 18px 16px;
+    box-shadow: var(--shadow);
+  }
+  .hanji-title {
+    font-family: Hahmlet, Pretendard, serif;
+    font-size: 24px;
+    font-weight: 800;
+    margin: 0 0 4px 0;
+    color: var(--hanji-ink);
+  }
+  .hanji-sub {
+    font-size: 12.5px;
+    color: var(--hanji-muted);
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--hanji-line);
+    margin-bottom: 12px;
+  }
+  .q-box {
+    background: var(--hanji-box);
+    border: 1px solid var(--hanji-line);
+    border-radius: 12px;
+    padding: 11px 12px;
+    margin-bottom: 14px;
+  }
+  .q-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--hanji-ink);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .q-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .q-chip {
+    background: var(--hanji);
+    border: 1px solid var(--hanji-line);
+    color: var(--hanji-ink);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .q-chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .q-match-banner {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--hanji-ink);
+    background: rgba(180, 83, 9, 0.08);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+
+  .hero-day {
+    background: var(--hanji-box);
+    border: 1px solid var(--hanji-line);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 680px) {
+    .hero-day { grid-template-columns: auto auto 1fr; align-items: center; gap: 20px; }
+  }
+  .hero-lbl { font-size: 11.5px; color: var(--hanji-muted); margin-bottom: 2px; }
+  .hero-date { font-family: Hahmlet, serif; font-size: 26px; font-weight: 800; line-height: 1.15; }
+  .hero-date-sub { font-size: 12px; color: var(--hanji-muted); margin-top: 3px; }
+  .hero-stars { display: flex; gap: 14px; }
+  .hero-star-item { text-align: center; }
+  .hero-star-item strong { display: block; font-size: 16px; font-weight: 700; }
+  .hero-star-item span { font-size: 11px; color: var(--hanji-muted); }
+  .hero-desc { font-size: 12.5px; line-height: 1.55; }
+  .hero-actions { margin-top: 6px; }
+
+  .table-head-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chigi-table-wrap { overflow-x: auto; }
+  table.chigi-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    min-width: 620px;
+  }
+  table.chigi-tbl th {
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--hanji-muted);
+    padding: 7px 6px;
+    border-bottom: 1.5px solid var(--hanji-line);
+  }
+  table.chigi-tbl td {
+    padding: 9px 6px;
+    border-bottom: 1px solid var(--hanji-line);
+    vertical-align: middle;
+  }
+  table.chigi-tbl tr.best-row {
+    background: rgba(180, 83, 9, 0.08);
+  }
+  table.chigi-tbl tr.clickable:hover {
+    background: rgba(180, 83, 9, 0.05);
+    cursor: pointer;
+  }
+  .td-dir strong { font-size: 13.5px; display: block; }
+  .td-dir span { font-size: 11px; color: var(--hanji-muted); }
+  .td-num { font-family: "JetBrains Mono", monospace; font-weight: 600; text-align: center; }
+  .td-num.quad { color: #b45309; font-weight: 800; }
+  .td-best strong { font-size: 13px; display: block; }
+  .td-best.hot strong { color: #b91c1c; }
+  .td-best span { font-size: 11px; color: var(--hanji-muted); }
+  .match-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--accent);
+    color: #fff;
+    padding: 1px 6px;
+    border-radius: 999px;
+    margin-right: 4px;
+  }
+  .hanji-foot {
+    margin-top: 14px;
+    font-size: 11.5px;
+    color: var(--hanji-muted);
+    line-height: 1.6;
+  }
+
+  .privacy-note {
+    margin: 8px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5;
+  }
+  .data-row { margin-top: 8px; }
+  .btn-ghost {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn-ghost:active { background: var(--card-2); }
+  .map-tile-warn {
+    margin-top: 8px; background: rgba(180, 83, 9, 0.1); border: 1px solid rgba(180, 83, 9, 0.35);
+    border-radius: 10px; padding: 8px 10px; font-size: 11.5px; line-height: 1.5; color: var(--ink);
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="top-nav">
+    <button class="nav-btn active" id="navMap" data-tab="map">🧭 오늘 방위 지도</button>
+    <button class="nav-btn" id="navTravel" data-tab="travel">✈️ 취기여행 (365일 계산표)</button>
+  </div>
+
+  <!-- TAB 1: MAP & DAILY BOARDS -->
+  <div class="wrap" id="tabMap">
+    <div class="col-left">
+      <div class="card header-card">
+        <div class="title-row">
+          <h1 class="title">🧭 구성기학 길방위 지도</h1>
+          <div class="sub-meta" id="birthSummary">생년월일시를 입력하면 명식이 바뀝니다</div>
+        </div>
+        <div class="star-strip">
+          <div class="star-pill"><span class="lbl">본명성(해)</span><span class="val" id="pYear">-</span></div>
+          <div class="star-pill"><span class="lbl">월명성(달)</span><span class="val" id="pMonth">-</span></div>
+          <div class="star-pill"><span class="lbl">일명성(날)</span><span class="val" id="pDay">-</span></div>
+          <div class="star-pill"><span class="lbl">시명성(시)</span><span class="val" id="pHour">-</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="date-bar">
+          <button class="btn-step" id="btnPrevDay">◀ 전날</button>
+          <div class="date-center" id="btnShowChigi">
+            <div class="date-main" id="targetDateLabel">2026-12-08 (화)</div>
+            <div class="date-sub" id="targetGanjiLabel">-</div>
+            <div class="date-hint">✨ 날짜/방위를 누르면 취기 행동·기운 풀이</div>
+          </div>
+          <button class="btn-step" id="btnNextDay">다음날 ▶</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="chip-group" id="layerGroup">
+            <button class="chip active" data-layer="all">전체</button>
+            <button class="chip" data-layer="long">대길(연·월·일)</button>
+            <button class="chip" data-layer="day">길·단기(월+일)</button>
+            <button class="chip" data-layer="hour">시간(일+시)</button>
+          </div>
+          <div class="chip-group" id="declGroup">
+            <button class="chip active" data-decl="-9">자북 -9°</button>
+            <button class="chip" data-decl="0">진북 0°</button>
+          </div>
+          <div class="chip-group" id="zoomGroup">
+            <button class="chip" data-zoom="14">동네</button>
+            <button class="chip active" data-zoom="12">시·구</button>
+            <button class="chip" data-zoom="10">광역 40km+</button>
+          </div>
+        </div>
+
+        <div class="map-stage" id="mapStage">
+          <div class="map-tiles" id="tileLayer"></div>
+          <svg id="compassOverlay" viewBox="0 0 400 350" preserveAspectRatio="none"></svg>
+          <div class="map-badge-top" id="mapBadge">편각 -9° · 30°/60° 분할</div>
+          <button type="button" class="map-sector-toggle" id="btnSectorToggle">방위선 ON</button>
+          <div class="map-zoom-ctl">
+            <button type="button" id="btnRecenter" aria-label="기준점으로" title="기준점으로 되돌리기">📍</button>
+            <button type="button" id="btnZoomIn" aria-label="지도 확대">＋</button>
+            <button type="button" id="btnZoomOut" aria-label="지도 축소">－</button>
+          </div>
+          <div class="map-attrib">© OpenStreetMap contributors</div>
+        </div>
+        <div class="map-tile-warn hidden" id="tileWarn"></div>
+
+        <div class="legend">
+          <span class="leg-item"><i class="dot" style="background:var(--long)"></i>대길(연·월·일)</span>
+          <span class="leg-item"><i class="dot" style="background:var(--day)"></i>길·단기(월+일)</span>
+          <span class="leg-item"><i class="dot" style="background:var(--hour)"></i>시간(일+시)</span>
+          <span class="leg-item"><i class="dot" style="background:var(--bad)"></i>흉방/보류</span>
+        </div>
+
+        <div class="addr-bar">
+          <span id="resolvedAddr">서울특별시 중구 세종대로 110 (37.5665, 126.9780)</span>
+          <a id="mapsExternalLink" href="https://maps.google.com/?q=37.566500,126.978000" target="_blank" rel="noopener">지도 앱 열기 ↗</a>
+        </div>
+        <div class="map-lock-note" id="mapLockNote">📍 한 손가락으로 끌어 이동하고, 두 손가락으로 확대·축소하세요. 기준점 핀과 8방위는 지도와 함께 움직입니다.</div>
+      </div>
+
+      <div class="card chigi-card" id="chigiCard">
+        <div class="chigi-head">
+          <h2 class="chigi-title" id="chigiTitle">✨ 오늘의 취기(取氣) · 개운 가이드</h2>
+        </div>
+        <div class="chigi-tabs" id="chigiTabs"></div>
+        <div id="chigiBody"></div>
+      </div>
+    </div>
+
+    <div class="col-right">
+      <div class="card">
+        <div class="sec-title">
+          <span>🧭 길방 정렬 · 8방위 상세</span>
+          <div class="chip-group" id="sortGroup">
+            <button class="chip active" data-sort="default">방위순</button>
+            <button class="chip" data-sort="long">대길 우선</button>
+            <button class="chip" data-sort="day">길·단기 우선</button>
+            <button class="chip" data-sort="hour">시간 우선</button>
+          </div>
+        </div>
+        <div class="sort-summary" id="sortSummary"></div>
+        <div class="dir-list" id="dirList"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>📍 기준 주소 · 생년월일시 설정</span></div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="addrInput">출발/거주 주소</label>
+            <div class="input-row">
+              <input type="text" id="addrInput" value="서울특별시 중구 세종대로 110" placeholder="예: 서울특별시 중구 세종대로 110">
+              <button class="btn-primary" id="btnGeocode">위치 적용</button>
+            </div>
+            <div class="status-msg" id="geoStatus"></div>
+          </div>
+
+          <div class="field">
+            <label for="birthDate">생년월일 (양력)</label>
+            <input type="date" id="birthDate" value="1990-01-01">
+          </div>
+          <div class="field">
+            <label for="birthTime">출생 시각</label>
+            <input type="time" id="birthTime" value="12:00">
+          </div>
+
+          <div class="field">
+            <label for="targetDate">조회 날짜</label>
+            <input type="date" id="targetDate">
+          </div>
+          <div class="field">
+            <label for="targetTime">조회 시각 (시반)</label>
+            <input type="time" id="targetTime">
+          </div>
+
+          <div class="toggle-row">
+            <label class="chk"><input type="checkbox" id="chkMinus30" checked> 한국시 -30분 보정</label>
+            <label class="chk"><input type="checkbox" id="chkBihwa" checked> 비화(같은 오행) 길방 포함</label>
+            <label class="chk"><input type="checkbox" id="chkWolSal"> 월명살·적살 엄격 제외</label>
+          </div>
+        </div>
+        <p class="privacy-note">입력한 주소·생년월일시는 서버로 보내지 않고 이 브라우저에만 저장됩니다. 주소 검색은 OpenStreetMap Nominatim으로, 지도는 OpenStreetMap 타일로 불러옵니다.</p>
+        <div class="data-row">
+          <button type="button" id="btnResetData" class="btn-ghost">저장된 내 정보 지우기</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">
+          <span>🀄 년 · 월 · 일 · 시반 (구궁도)</span>
+          <button class="btn-step" id="btnFlipNorth" style="padding:4px 8px;font-size:11px;">북쪽 위(지도 기준)</button>
+        </div>
+        <div class="grids-wrap" id="gridsWrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: CHIGI TRAVEL 365-DAY TABLE & GOAL QUESTION -->
+  <div id="tabTravel" class="hidden">
+    <div class="hanji-sheet">
+      <h2 class="hanji-title">취기 계산표</h2>
+      <div class="hanji-sub" id="travelSub">출발지에서 · 오늘부터 365일 · 전체 운</div>
+
+      <div class="q-box">
+        <div class="q-label">
+          <span>💬 소원·질문 입력 (질문에 맞는 길방 순서로 정리)</span>
+        </div>
+        <div class="input-row">
+          <input type="text" id="goalInput" placeholder="예: 연애하고 싶다, 시험에 합격하고 싶다, 재물운, 승진...">
+          <button class="btn-primary" id="btnGoalSearch">길방 찾기</button>
+        </div>
+        <div class="q-chips" id="goalChips">
+          <button class="q-chip active" data-q="">전체 운</button>
+          <button class="q-chip" data-q="연애하고 싶다">연애·결혼</button>
+          <button class="q-chip" data-q="시험에 합격하고 싶다">시험·합격</button>
+          <button class="q-chip" data-q="재물과 사업운을 얻고 싶다">재물·사업</button>
+          <button class="q-chip" data-q="승진과 귀인 도움을 받고 싶다">승진·관운</button>
+          <button class="q-chip" data-q="건강 회복과 마음 안정을 얻고 싶다">건강·안정</button>
+        </div>
+        <div class="q-match-banner hidden" id="goalBanner"></div>
+      </div>
+
+      <div class="hero-day" id="travelHero"></div>
+
+      <div class="table-head-bar">
+        <span style="font-size:12px;font-weight:700;">8방위 365일 길방 요약</span>
+        <div class="chip-group" id="travelSortGroup">
+          <button class="chip active" data-tsort="date">날짜순</button>
+          <button class="chip" data-tsort="dir">방위순</button>
+        </div>
+      </div>
+
+      <div class="chigi-table-wrap">
+        <table class="chigi-tbl">
+          <thead>
+            <tr>
+              <th>방위</th>
+              <th style="text-align:center;">초대길</th>
+              <th style="text-align:center;">대길</th>
+              <th style="text-align:center;">길</th>
+              <th style="text-align:center;">단기</th>
+              <th>가장 좋은 날</th>
+              <th>받는 기운(그날 월반의 별)</th>
+            </tr>
+          </thead>
+          <tbody id="travelTbody"></tbody>
+        </table>
+      </div>
+
+      <div id="travelDetailList" style="margin-top:14px;"></div>
+
+      <div class="hanji-foot">
+        떠나는 날(집에서 잠을 잔 뒤 출발하는 날)의 년·월·일반으로 골랐습니다. <strong>초대길</strong>은 여기에 시반까지 네 반이 모두 길방으로 겹친 날로, 1년에 몇 날 안 되는 가장 강한 취기일입니다. <strong>대길</strong>은 연반·월반·일반이 모두 길방이라 해외·긴 여행에, <strong>길</strong>은 월반·일반이 길방이고 연반에 흉이 없어 1~3박 여행에, <strong>단기</strong>는 연반에 가벼운 흉(본명적살·세파·정위대충 등)이 있어 짧은 국내 여행에만 알맞습니다. 월반·일반에 흉살·정위대충이 있거나 연반의 오황살·암검살·본명살, 절입일은 뺐습니다. 방위는 집을 가운데 두고 정동·정서·정남·정북은 30도, 그 사이는 60도입니다.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STARS = {
+    1: {
+      name: "일백수성", short: "1 일백", pure: "일백", el: "수",
+      luck: "연애와 인연, 교제운, 막힌 재물 순환, 유연한 지혜",
+      place: "강가·호수·바다·온천·조용한 야경 명소",
+      food: "해산물·생선회·따뜻한 국물 요리·허브차",
+      action: "물가 산책이나 온천 후 차 한 잔 마시며 깊은 대화 나누기"
+    },
+    2: {
+      name: "이흑토성", short: "2 이흑", pure: "이흑", el: "토",
+      luck: "가정 화목, 부동산·땅 기운, 꾸준한 근기와 건강 회복",
+      place: "전통시장·오래된 한옥 동네·식물원·평온한 시골길",
+      food: "된장찌개·전골·구황작물(감자·고구마)·담백한 밥상",
+      action: "편안한 식당에서 든든히 식사하고 정원이나 공원을 천천히 걷기"
+    },
+    3: {
+      name: "삼벽목성", short: "3 삼벽", pure: "삼벽", el: "목",
+      luck: "새로운 출발, 기획과 아이디어, 활력과 승진·발전운",
+      place: "새로 생긴 핫플레이스·번화가·숲길·음악이 있는 곳",
+      food: "신선한 샐러드·채소·국수류·상큼한 신맛 음식",
+      action: "아침·낮 시간대에 활기찬 거리를 걸으며 새 구상 메모하기"
+    },
+    4: {
+      name: "사록목성", short: "4 사록", pure: "사록", el: "목",
+      luck: "연애와 결혼 인연, 신용·거래 성사, 멀리서 오는 좋은 소식",
+      place: "바람 잘 통하는 공원·전망 좋은 테라스 카페·향기로운 거리",
+      food: "국수·파스타·우동 같은 긴 면 요리(인연을 잇는 대표 음식)·향긋한 차",
+      action: "길방 카페나 식당에서 면 요리를 먹고 바람 쐬며 여유롭게 머물기"
+    },
+    5: {
+      name: "오황토성", short: "5 오황", pure: "오황", el: "토",
+      luck: "오황살 방위로 취기·이동 비추천",
+      place: "-", food: "-", action: "방문 피하기"
+    },
+    6: {
+      name: "육백금성", short: "6 육백", pure: "육백", el: "금",
+      luck: "윗사람의 후원, 승진과 사업의 확장, 품격 있는 재물운",
+      place: "고층 빌딩·백화점·유서 깊은 사찰/성당·정갈한 라운지",
+      food: "고급 육류·스테이크·매콤한 요리·둥근 과일",
+      action: "단정한 차림으로 깔끔한 공간에 들러 중요한 계획 정리하기"
+    },
+    7: {
+      name: "칠적금성", short: "7 칠적", pure: "칠적", el: "금",
+      luck: "금전운, 즐거움과 사교, 연애와 인간관계 풀림",
+      place: "맛집 골목·공연장·쇼핑몰·분위기 좋은 카페나 펍",
+      food: "닭요리·매콤한 음식·달콤한 디저트·가벼운 음료",
+      action: "기분 좋게 맛있는 음식을 먹고 즐겁게 대화하며 웃고 오기"
+    },
+    8: {
+      name: "팔백토성", short: "8 팔백", pure: "팔백", el: "토",
+      luck: "좋은 변화와 전환점, 부동산·축적, 가족과의 결속",
+      place: "산·언덕·돌담길·한옥 마을·온천이나 계곡",
+      food: "소고기·묵직한 한식·곡물·떡·고구마",
+      action: "높은 곳에 올라 경치를 보거나 차분히 머물며 다음 스텝 다지기"
+    },
+    9: {
+      name: "구자화성", short: "9 구자", pure: "구자", el: "화",
+      luck: "명예와 인기, 직감과 지성, 시험·학업, 아름다움",
+      place: "미술관·전시회·도심의 화려한 거리·햇살 좋은 전망 카페",
+      food: "쌉싸름한 커피·구운 요리·토마토/붉은 과일",
+      action: "전시를 보거나 밝은 카페에서 커피를 마시며 영감 얻기"
+    }
+  };
+
+  const GEN_BY = { "수": "금", "목": "수", "화": "목", "토": "화", "금": "토" };
+  const GEN_TO = { "수": "목", "목": "화", "화": "토", "토": "금", "금": "수" };
+  const STEMS = ["갑","을","병","정","무","기","경","신","임","계"];
+  const BRANCHES = ["자","축","인","묘","진","사","오","미","신","유","술","해"];
+  const BRANCH_RANGES = { "자":"23:30~01:30", "축":"01:30~03:30", "인":"03:30~05:30", "묘":"05:30~07:30", "진":"07:30~09:30", "사":"09:30~11:30", "오":"11:30~13:30", "미":"13:30~15:30", "신":"15:30~17:30", "유":"17:30~19:30", "술":"19:30~21:30", "해":"21:30~23:30" };
+  const DEPART_TIPS = {
+    long: "그날 편한 시각에 출발하되, 출발 시반(2시간)에 흉살이 걸리지 않은 때를 고르세요. 40km 넘는 먼 길이면 길한 시반이 시작되기 전에 도착해 그 2시간을 현지에서 보내는 게 가장 좋아요.",
+    day: "이 날짜엔 아무 때나 출발해도 좋아요. 더 정확히 맞추려면 출발 시반의 흉살만 피하고, 길시(2시간)가 겹치면 그 안에 도착해 머무르세요.",
+    hour: "집을 나서서 다녀오는 전체 일정을 그 길시(2시간) 안에 넣으세요. 멀수록 길시 시작 전에 출발해 도착한 뒤 그 시간을 보내는 편이 안전해요."
+  };
+
+  const DIRS = [
+    { key: "N",  label: "북",   palace: "坎宮", a0: -15, a1: 15,  mid: 0,   branches: ["자"] },
+    { key: "NE", label: "북동", palace: "艮宮", a0: 15,  a1: 75,  mid: 45,  branches: ["축","인"] },
+    { key: "E",  label: "동",   palace: "震宮", a0: 75,  a1: 105, mid: 90,  branches: ["묘"] },
+    { key: "SE", label: "남동", palace: "巽宮", a0: 105, a1: 165, mid: 135, branches: ["진","사"] },
+    { key: "S",  label: "남",   palace: "離宮", a0: 165, a1: 195, mid: 180, branches: ["오"] },
+    { key: "SW", label: "남서", palace: "坤宮", a0: 195, a1: 255, mid: 225, branches: ["미","신"] },
+    { key: "W",  label: "서",   palace: "兌宮", a0: 255, a1: 285, mid: 270, branches: ["유"] },
+    { key: "NW", label: "북서", palace: "乾宮", a0: 285, a1: 345, mid: 315, branches: ["술","해"] }
+  ];
+
+  const FLIGHT_POS = ["C", "NW", "W", "NE", "S", "N", "SW", "E", "SE"];
+  const GRID_NORTH_UP = ["NW","N","NE","W","C","E","SW","S","SE"];
+  const GRID_SOUTH_UP = ["SE","S","SW","E","C","W","NE","N","NW"];
+  const DIR_NAME_MAP = { C: "중궁", N: "북", NE: "북동", E: "동", SE: "남동", S: "남", SW: "남서", W: "서", NW: "북서" };
+
+  function sunLonKST(utcMs) {
+    const jd = utcMs / 86400000 + 2440587.5;
+    const n = jd - 2451545.0;
+    const L = ((280.460 + 0.9856474 * n) % 360 + 360) % 360;
+    const g = (((357.528 + 0.9856003 * n) % 360 + 360) % 360) * Math.PI / 180;
+    return ((L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) % 360 + 360) % 360;
+  }
+
+  function parseKST(dateStr, timeStr, minus30) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const [hh, mm] = (timeStr || "12:00").split(":").map(Number);
+    let ms = Date.UTC(y, m - 1, d, hh - 9, mm, 0);
+    if (minus30) ms -= 30 * 60000;
+    return ms;
+  }
+
+  function kstParts(utcMs) {
+    const d = new Date(utcMs + 9 * 3600000);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), hh: d.getUTCHours(), mm: d.getUTCMinutes(), wd: d.getUTCDay() };
+  }
+
+  const _ipchunCache = {};
+  function getIpchunMs(year) {
+    if (_ipchunCache[year]) return _ipchunCache[year];
+    let lo = Date.UTC(year, 1, 2, -9, 0), hi = Date.UTC(year, 1, 6, -9, 0);
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (sunLonKST(mid) < 315) lo = mid; else hi = mid;
+    }
+    return (_ipchunCache[year] = (lo + hi) / 2);
+  }
+
+  function getSolarYear(utcMs) {
+    const p = kstParts(utcMs);
+    return utcMs < getIpchunMs(p.y) ? p.y - 1 : p.y;
+  }
+
+  function getSolarMonthIdx(utcMs) {
+    const lon = sunLonKST(utcMs);
+    return Math.floor((((lon - 315) % 360 + 360) % 360) / 30);
+  }
+
+  function yearStar(solarYear) {
+    let s = solarYear;
+    while (s > 9) s = String(s).split("").reduce((a, b) => a + Number(b), 0);
+    let res = 11 - s;
+    if (res > 9) res -= 9;
+    if (res <= 0) res += 9;
+    return res;
+  }
+
+  function yearBranchIdx(solarYear) { return ((solarYear - 1984) % 12 + 12) % 12; }
+  function yearStemIdx(solarYear) { return ((solarYear - 1984) % 10 + 10) % 10; }
+
+  function monthStar(solarYear, solarMonthIdx) {
+    const yb = yearBranchIdx(solarYear);
+    let start = 8;
+    if ([2, 5, 8, 11].includes(yb)) start = 2;
+    else if ([4, 10, 1, 7].includes(yb)) start = 5;
+    return ((start - 1 - solarMonthIdx) % 9 + 9) % 9 + 1;
+  }
+
+  const REF_DAY_NUM = Math.floor(Date.UTC(2026, 5, 19) / 86400000);
+  function dayNumFromKST(y, m, d) { return Math.floor(Date.UTC(y, m - 1, d) / 86400000); }
+  function dayGapjaIdx(dayNum) { return ((dayNum - REF_DAY_NUM) % 60 + 60) % 60; }
+
+  const _solCache = {};
+  function findSolsticeMs(year, targetLon) {
+    const key = `${year}-${targetLon}`;
+    if (_solCache[key]) return _solCache[key];
+    const m = targetLon === 90 ? 5 : 11;
+    let lo = Date.UTC(year, m, 19, -9, 0), hi = Date.UTC(year, m, 24, -9, 0);
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (sunLonKST(mid) < targetLon) lo = mid; else hi = mid;
+    }
+    return (_solCache[key] = (lo + hi) / 2);
+  }
+
+  function closestGapjaDayNum(utcMs) {
+    const p = kstParts(utcMs);
+    const dn = dayNumFromKST(p.y, p.m, p.d);
+    let best = dn, bestAbs = 999;
+    for (let k = -35; k <= 35; k++) {
+      if (dayGapjaIdx(dn + k) === 0 && Math.abs(k) < bestAbs) { bestAbs = Math.abs(k); best = dn + k; }
+    }
+    return best;
+  }
+
+  const _transCache = {};
+  function getTransitionsForYear(y) {
+    if (_transCache[y]) return _transCache[y];
+    return (_transCache[y] = [
+      { type: "yang", dn: closestGapjaDayNum(findSolsticeMs(y - 1, 270)) },
+      { type: "yin",  dn: closestGapjaDayNum(findSolsticeMs(y, 90)) },
+      { type: "yang", dn: closestGapjaDayNum(findSolsticeMs(y, 270)) },
+      { type: "yin",  dn: closestGapjaDayNum(findSolsticeMs(y + 1, 90)) }
+    ].sort((a, b) => a.dn - b.dn));
+  }
+
+  function dayStarInfo(utcMs) {
+    const p = kstParts(utcMs);
+    const dn = dayNumFromKST(p.y, p.m, p.d);
+    const transitions = getTransitionsForYear(p.y);
+    let active = transitions[0];
+    for (const t of transitions) if (dn >= t.dn) active = t;
+    const diff = dn - active.dn;
+    const star = active.type === "yang"
+      ? (diff % 9 + 9) % 9 + 1
+      : ((9 - 1 - diff) % 9 + 9) % 9 + 1;
+    const gIdx = dayGapjaIdx(dn);
+    return { star, dun: active.type, stemIdx: gIdx % 10, branchIdx: gIdx % 12 };
+  }
+
+  function hourStarByIdx(dun, dayBranchIdx, hIdx) {
+    let start;
+    if ([0, 6, 3, 9].includes(dayBranchIdx)) start = dun === "yang" ? 1 : 9;
+    else if ([4, 10, 1, 7].includes(dayBranchIdx)) start = dun === "yang" ? 4 : 6;
+    else start = dun === "yang" ? 7 : 3;
+    return dun === "yang"
+      ? ((start - 1 + hIdx) % 9 + 9) % 9 + 1
+      : ((start - 1 - hIdx) % 9 + 9) % 9 + 1;
+  }
+
+  function hourInfo(utcMs, dun, dayBranchIdx) {
+    const p = kstParts(utcMs);
+    const hIdx = Math.floor(((p.hh * 60 + p.mm + 60) % 1440) / 120);
+    return { star: hourStarByIdx(dun, dayBranchIdx, hIdx), branchIdx: hIdx };
+  }
+
+  function buildBoard(centerStar, branchIdx, bornYearStar, bornMonthStar, opts) {
+    const posStar = {};
+    for (let i = 0; i < 9; i++) posStar[FLIGHT_POS[i]] = ((centerStar - 1 + i) % 9) + 1;
+    const opposite = { N: "S", S: "N", E: "W", W: "E", NE: "SW", SW: "NE", NW: "SE", SE: "NW" };
+    const HOME_PALACE = { 1: "N", 2: "SW", 3: "E", 4: "SE", 6: "NW", 7: "W", 8: "NE", 9: "S" };
+    const clashBranch = BRANCHES[(branchIdx + 6) % 12];
+    const dirOfBranch = {};
+    DIRS.forEach(d => d.branches.forEach(b => { dirOfBranch[b] = d.key; }));
+    const paDir = dirOfBranch[clashBranch];
+
+    let fiveDir = null, bmDir = null, wmDir = null;
+    for (const k of FLIGHT_POS) {
+      if (k === "C") continue;
+      if (posStar[k] === 5) fiveDir = k;
+      if (posStar[k] === bornYearStar) bmDir = k;
+      if (posStar[k] === bornMonthStar) wmDir = k;
+    }
+    const amDir = fiveDir ? opposite[fiveDir] : null;
+    const bmOpp = bmDir ? opposite[bmDir] : null;
+    const wmOpp = wmDir ? opposite[wmDir] : null;
+
+    const meEl = STARS[bornYearStar].el;
+    const evals = {};
+    for (const d of DIRS) {
+      const k = d.key;
+      const st = posStar[k];
+      const el = STARS[st].el;
+      const sals = [];
+      if (k === fiveDir) sals.push("오황살");
+      if (k === amDir) sals.push("암검살");
+      if (k === paDir) sals.push("파살");
+      if (k === bmDir) sals.push("본명살");
+      if (k === bmOpp) sals.push("본명적살");
+      if (st !== 5 && opposite[HOME_PALACE[st]] === k) sals.push("정위대충");
+      if (opts.strictMonthSal) {
+        if (k === wmDir) sals.push("월명살");
+        if (k === wmOpp) sals.push("월명적살");
+      }
+
+      let rel = "상극", good = false;
+      if (GEN_BY[meEl] === el) { rel = "생기"; good = true; }
+      else if (GEN_TO[meEl] === el) { rel = "퇴기"; good = true; }
+      else if (meEl === el) { rel = "비화"; good = opts.includeBihwa && st !== 5; }
+      if (sals.length > 0) good = false;
+      evals[k] = { star: st, el, rel, sals, good };
+    }
+    return { centerStar, posStar, evals };
+  }
+
+  function parseGoalQuery(q) {
+    const t = (q || "").trim();
+    if (!t) return { label: "전체 운", stars: [], desc: "" };
+    if (/연애|사랑|결혼|소개팅|인연|애인|남친|여친|짝/.test(t)) {
+      return { label: "연애·인연", stars: [4, 1, 7], desc: "인연·결혼의 사록(4), 교제·사랑의 일백(1), 사교·즐거움의 칠적(7) 순으로 추천해요." };
+    }
+    if (/시험|합격|공부|수능|자격증|면접|취업|직장|발표|논문/.test(t)) {
+      return { label: "시험·합격", stars: [9, 6, 3], desc: "지성·합격의 구자(9), 관운·성취의 육백(6), 새 출발의 삼벽(3) 순으로 추천해요." };
+    }
+    if (/돈|재물|사업|창업|매출|투자|장사|금전|부자|계약|로또/.test(t)) {
+      return { label: "재물·사업", stars: [7, 6, 8, 4], desc: "금전운의 칠적(7), 사업 확장의 육백(6), 축적의 팔백(8), 거래 성사의 사록(4) 순으로 추천해요." };
+    }
+    if (/승진|관운|리더|임원|상사|귀인|후원|명예/.test(t)) {
+      return { label: "승진·관운", stars: [6, 9, 3], desc: "윗사람 후원·승진의 육백(6), 명예의 구자(9), 발전의 삼벽(3) 순으로 추천해요." };
+    }
+    if (/건강|회복|병|치유|안정|휴식|가족|집|부동산|이사/.test(t)) {
+      return { label: "건강·안정", stars: [2, 8, 1], desc: "건강·근기의 이흑(2), 부동산·안정의 팔백(8), 순환·치유의 일백(1) 순으로 추천해요." };
+    }
+    if (/아이디어|기획|창작|예술|영감|출발|변화/.test(t)) {
+      return { label: "기획·영감", stars: [3, 9, 4], desc: "아이디어의 삼벽(3), 영감의 구자(9), 확장의 사록(4) 순으로 추천해요." };
+    }
+    return { label: `"${t}" 맞춤`, stars: [9, 4, 6, 7], desc: "질문하신 흐름에 맞춰 생기·대길 일수가 가장 많은 방위부터 정렬했어요." };
+  }
+
+  function nowKSTDate() {
+    return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  }
+  function nowKSTTime() {
+    return new Date(Date.now() + 9 * 3600000).toISOString().slice(11, 16);
+  }
+  function hourStartTimeStr(hIdx, minus30) {
+    const startHour = hIdx === 0 ? 23 : (hIdx * 2 - 1);
+    const startMin = minus30 ? 30 : 0;
+    return `${String(startHour).padStart(2, "0")}:${String(startMin).padStart(2, "0")}`;
+  }
+
+  let userFixedTime = false;
+  try { localStorage.removeItem("targetTime"); } catch (e) {}
+
+  const state = {
+    tab: sessionStorage.getItem("activeTab") || "map",
+    addr: localStorage.getItem("addr") || "서울특별시 중구 세종대로 110",
+    lat: parseFloat(localStorage.getItem("lat")) || 37.5665,
+    lng: parseFloat(localStorage.getItem("lng")) || 126.978,
+    birthDate: localStorage.getItem("birthDate") || "1990-01-01",
+    birthTime: localStorage.getItem("birthTime") || "12:00",
+    targetDate: nowKSTDate(),
+    targetTime: nowKSTTime(),
+    minus30: localStorage.getItem("minus30") !== "false",
+    bihwa: localStorage.getItem("bihwa") !== "false",
+    wolsal: localStorage.getItem("wolsal") === "true",
+    decl: parseFloat(localStorage.getItem("decl") ?? "-9"),
+    zoom: parseInt(localStorage.getItem("zoom") || "12", 10),
+    layer: localStorage.getItem("layer") || "all",
+    sortMode: localStorage.getItem("sortMode") || "default",
+    selectedDir: sessionStorage.getItem("selectedDir") || "",
+    northUp: localStorage.getItem("northUp") !== "false",
+    goalQuery: localStorage.getItem("goalQuery") || "",
+    travelSort: (localStorage.getItem("travelSort") === "dir" ? "dir" : "date"),
+    showSectors: localStorage.getItem("showSectors") !== "false"
+  };
+
+  function saveKey(k, v) {
+    state[k] = v;
+    localStorage.setItem(k, String(v));
+  }
+
+  const elAddr = document.getElementById("addrInput");
+  const elBirthDate = document.getElementById("birthDate");
+  const elBirthTime = document.getElementById("birthTime");
+  const elTargetDate = document.getElementById("targetDate");
+  const elTargetTime = document.getElementById("targetTime");
+  const elMinus30 = document.getElementById("chkMinus30");
+  const elBihwa = document.getElementById("chkBihwa");
+  const elWolSal = document.getElementById("chkWolSal");
+  const elGeoStatus = document.getElementById("geoStatus");
+  const elGoalInput = document.getElementById("goalInput");
+
+  elAddr.value = state.addr;
+  elBirthDate.value = state.birthDate;
+  elBirthTime.value = state.birthTime;
+  elTargetDate.value = state.targetDate;
+  elTargetTime.value = state.targetTime;
+  elMinus30.checked = state.minus30;
+  elBihwa.checked = state.bihwa;
+  elWolSal.checked = state.wolsal;
+  elGoalInput.value = state.goalQuery;
+
+  function updateMapFrame() {
+    document.getElementById("resolvedAddr").textContent = `${state.addr} (${state.lat.toFixed(4)}, ${state.lng.toFixed(4)})`;
+    document.getElementById("mapsExternalLink").href = `https://maps.google.com/?q=${state.lat.toFixed(6)},${state.lng.toFixed(6)}`;
+  }
+
+  // ── 자체 지도 엔진: OpenStreetMap 타일 + 웹 메르카토르 ──
+  const TILE = 256;
+  const cam = { lat: state.lat, lng: state.lng, zoom: state.zoom };
+  let tileEls = new Map();
+  let tileLayerZ = null;
+  let lastVerdicts = null;
+  let lastGoodDirs = [];
+
+  function lon2x(lon, z) { return (lon + 180) / 360 * TILE * Math.pow(2, z); }
+  function lat2y(lat, z) {
+    const r = Math.max(-85.05112878, Math.min(85.05112878, lat)) * Math.PI / 180;
+    return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * TILE * Math.pow(2, z);
+  }
+  function x2lon(x, z) { return x / (TILE * Math.pow(2, z)) * 360 - 180; }
+  function y2lat(y, z) {
+    const n = Math.PI - 2 * Math.PI * y / (TILE * Math.pow(2, z));
+    return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  }
+  function mapBox() {
+    const stage = document.getElementById("mapStage");
+    const w = (stage && stage.clientWidth) || 400;
+    const h = (stage && stage.clientHeight) || 350;
+    const zt = Math.round(cam.zoom);
+    const s = Math.pow(2, cam.zoom - zt);
+    return { w, h, zt, s, cx: lon2x(cam.lng, zt), cy: lat2y(cam.lat, zt) };
+  }
+  function worldToScreen(wx, wy, m) { return [(wx - m.cx) * m.s + m.w / 2, (wy - m.cy) * m.s + m.h / 2]; }
+  function screenToLatLng(px, py) {
+    const m = mapBox();
+    return { lat: y2lat((py - m.h / 2) / m.s + m.cy, m.zt), lng: x2lon((px - m.w / 2) / m.s + m.cx, m.zt) };
+  }
+  function setCameraAt(zoom, anchor, point) {
+    cam.zoom = Math.min(17, Math.max(3, zoom));
+    const m = mapBox();
+    const ax = lon2x(anchor.lng, m.zt), ay = lat2y(anchor.lat, m.zt);
+    cam.lng = x2lon(ax - (point.x - m.w / 2) / m.s, m.zt);
+    cam.lat = y2lat(ay - (point.y - m.h / 2) / m.s, m.zt);
+  }
+  function panPixels(dx, dy) {
+    const m = mapBox();
+    cam.lng = x2lon(m.cx - dx / m.s, m.zt);
+    cam.lat = y2lat(m.cy - dy / m.s, m.zt);
+  }
+  function centerOnHome(keepZoom) {
+    cam.lat = state.lat; cam.lng = state.lng;
+    if (!keepZoom) cam.zoom = state.zoom;
+  }
+
+  // ── OSM 타일 직접 로드 (백엔드 없음) · 실패하면 대체 타일 서버로 ──
+  const TILE_SERVERS = [
+    "https://tile.openstreetmap.org",
+    "https://a.tile.openstreetmap.org",
+    "https://b.tile.openstreetmap.org",
+    "https://c.tile.openstreetmap.org"
+  ];
+  let tileErrStreak = 0;
+  function loadTileSrc(rec) {
+    rec.el.src = `${TILE_SERVERS[rec.server]}/${rec.z}/${rec.wx}/${rec.wy}.png`;
+  }
+  function showTileWarn(msg) {
+    const el = document.getElementById("tileWarn");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+  function hideTileWarn() {
+    const el = document.getElementById("tileWarn");
+    if (el) el.classList.add("hidden");
+  }
+  function onTileError(rec) {
+    tileErrStreak++;
+    if (rec.server + 1 < TILE_SERVERS.length) {
+      rec.server++;
+      window.setTimeout(() => loadTileSrc(rec), 80 * rec.server);
+      return;
+    }
+    rec.el.style.visibility = "hidden";
+    if (tileErrStreak >= 3) {
+      showTileWarn("지도 타일을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 지도를 다시 움직여 보세요. OpenStreetMap 무료 타일은 요청이 몰리면 잠시 제한될 수 있습니다.");
+    }
+  }
+
+  function renderMap() {
+    const layer = document.getElementById("tileLayer");
+    if (!layer) return;
+    const m = mapBox();
+    if (tileLayerZ !== m.zt) { layer.innerHTML = ""; tileEls.clear(); tileLayerZ = m.zt; }
+    const n = Math.pow(2, m.zt);
+    const halfW = m.w / 2 / m.s, halfH = m.h / 2 / m.s;
+    const tx0 = Math.floor((m.cx - halfW) / TILE), tx1 = Math.floor((m.cx + halfW) / TILE);
+    const ty0 = Math.max(0, Math.floor((m.cy - halfH) / TILE)), ty1 = Math.min(n - 1, Math.floor((m.cy + halfH) / TILE));
+    const needed = new Set();
+    const size = (TILE * m.s + 0.8).toFixed(1) + "px";
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const wx = ((tx % n) + n) % n;
+      for (let ty = ty0; ty <= ty1; ty++) {
+        const key = wx + "_" + ty;
+        needed.add(key);
+        let rec = tileEls.get(key);
+        if (!rec) {
+          const img = document.createElement("img");
+          img.alt = ""; img.draggable = false; img.decoding = "async";
+          rec = { el: img, tx, ty, z: m.zt, wx, wy: ty, server: 0 };
+          img.addEventListener("load", () => { tileErrStreak = 0; hideTileWarn(); });
+          img.addEventListener("error", () => onTileError(rec));
+          layer.appendChild(img);
+          tileEls.set(key, rec);
+          loadTileSrc(rec);
+        }
+        rec.tx = tx; rec.ty = ty;
+        rec.el.style.left = ((tx * TILE - m.cx) * m.s + m.w / 2).toFixed(1) + "px";
+        rec.el.style.top = ((ty * TILE - m.cy) * m.s + m.h / 2).toFixed(1) + "px";
+        rec.el.style.width = size;
+        rec.el.style.height = size;
+      }
+    }
+    for (const [key, rec] of tileEls) {
+      if (!needed.has(key)) { rec.el.remove(); tileEls.delete(key); }
+    }
+    drawOverlay();
+  }
+
+  function drawOverlay() {
+    const svg = document.getElementById("compassOverlay");
+    if (!svg) return;
+    const m = mapBox();
+    svg.setAttribute("viewBox", `0 0 ${m.w} ${m.h}`);
+    if (!state.showSectors || !lastVerdicts) { svg.innerHTML = ""; return; }
+    const pts = worldToScreen(lon2x(state.lng, m.zt), lat2y(state.lat, m.zt), m);
+    const hx = pts[0], hy = pts[1];
+    const decl = state.decl;
+    let svgHtml = "";
+
+    // 거리 고리 (기준점으로부터의 실제 거리)
+    const mpp = 156543.03392 * Math.cos(cam.lat * Math.PI / 180) / Math.pow(2, cam.zoom);
+    for (const km of [2, 5, 10, 20, 40, 100, 200, 500]) {
+      const r = (km * 1000) / mpp;
+      if (r < 30 || r > Math.max(m.w, m.h) * 1.1) continue;
+      svgHtml += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="rgba(28,25,23,0.35)" stroke-dasharray="4 6" stroke-width="1"/>`;
+      const offs = polarToXY(132, r * 0.9);
+      svgHtml += `<text x="${(hx + offs[0]).toFixed(1)}" y="${(hy + offs[1]).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#1c1917" stroke="#ffffff" stroke-width="2.6" paint-order="stroke">${km >= 1000 ? (km / 1000) + "천km" : km + "km"}</text>`;
+    }
+
+    const R = Math.hypot(Math.max(hx, m.w - hx), Math.max(hy, m.h - hy)) + 60;
+    const labelR = Math.min(m.w, m.h) * 0.26;
+    for (const d of DIRS) {
+      const v = lastVerdicts[d.key];
+      if (!v) continue;
+      const a0 = d.a0 + decl, a1 = d.a1 + decl, mid = d.mid + decl;
+      let fill = "rgba(15, 23, 42, 0.14)";
+      let activeTags = [];
+      if (state.layer === "long") {
+        if (v.long) { fill = "rgba(16, 185, 129, 0.30)"; activeTags.push({ t: "대길 吉", c: "#059669" }); }
+      } else if (state.layer === "day") {
+        if (v.day) { fill = "rgba(59, 130, 246, 0.30)"; activeTags.push({ t: `${v.dayGrade} 吉`, c: "#2563eb" }); }
+      } else if (state.layer === "hour") {
+        if (v.hour) { fill = "rgba(245, 158, 11, 0.32)"; activeTags.push({ t: "시간 吉", c: "#d97706" }); }
+      } else {
+        if (v.long) activeTags.push({ t: "대길", c: "#10b981" });
+        if (v.day)  activeTags.push({ t: v.dayGrade, c: "#3b82f6" });
+        if (v.hour) activeTags.push({ t: "시간", c: "#f59e0b" });
+        if (v.long) fill = "rgba(16, 185, 129, 0.26)";
+        else if (v.day) fill = "rgba(59, 130, 246, 0.26)";
+        else if (v.hour) fill = "rgba(245, 158, 11, 0.26)";
+      }
+      const strokeW = state.selectedDir === d.key ? "2.4" : "1.1";
+      const strokeCol = state.selectedDir === d.key ? "#f59e0b" : "rgba(28,25,23,0.5)";
+      svgHtml += `<path d="${sectorPath(hx, hy, a0, a1, R)}" fill="${fill}" stroke="${strokeCol}" stroke-width="${strokeW}"/>`;
+      const offs = polarToXY(mid, labelR);
+      const lx = hx + offs[0], ly = hy + offs[1];
+      svgHtml += `<text class="tap-badge" data-dir="${d.key}" x="${lx.toFixed(1)}" y="${(ly - 8).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff" stroke="rgba(0,0,0,0.7)" stroke-width="2.6" paint-order="stroke">${d.label}</text>`;
+      if (activeTags.length > 0) {
+        activeTags.forEach((tg, idx) => {
+          const by = ly + 6 + idx * 17;
+          svgHtml += `<g class="tap-badge" data-dir="${d.key}"><rect x="${(lx - 21).toFixed(1)}" y="${(by - 9).toFixed(1)}" width="42" height="14" rx="7" fill="${tg.c}" stroke="#fff" stroke-width="1"/><text x="${lx.toFixed(1)}" y="${(by + 1).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">${tg.t}</text></g>`;
+        });
+      }
+    }
+    svgHtml += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7" fill="#dc2626" stroke="#fff" stroke-width="2.5"/>`;
+    svg.innerHTML = svgHtml;
+  }
+
+  // ── 제스처: 한 손가락 이동, 두 손가락 확대·축소 ──
+  const mapPointers = new Map();
+  let mapDrag = null, mapPinch = null;
+  function stagePoint(e) {
+    const r = document.getElementById("mapStage").getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function bindMapGestures() {
+    const stage = document.getElementById("mapStage");
+    if (!stage) return;
+    stage.addEventListener("pointerdown", e => {
+      if (e.target.closest && e.target.closest(".map-zoom-ctl, .map-sector-toggle, .map-badge-top, .tap-badge")) return;
+      e.preventDefault();
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      mapPointers.set(e.pointerId, stagePoint(e));
+      const pts = [...mapPointers.values()];
+      if (pts.length === 1) {
+        mapDrag = { x: pts[0].x, y: pts[0].y };
+        mapPinch = null;
+      } else if (pts.length === 2) {
+        mapPinch = { d0: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)), z0: cam.zoom, anchor: screenToLatLng((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2) };
+        mapDrag = null;
+      }
+    });
+    stage.addEventListener("pointermove", e => {
+      if (!mapPointers.has(e.pointerId)) return;
+      e.preventDefault();
+      mapPointers.set(e.pointerId, stagePoint(e));
+      const pts = [...mapPointers.values()];
+      if (pts.length === 1 && mapDrag) {
+        const dx = pts[0].x - mapDrag.x, dy = pts[0].y - mapDrag.y;
+        mapDrag = { x: pts[0].x, y: pts[0].y };
+        if (dx || dy) { panPixels(dx, dy); renderMap(); }
+      } else if (pts.length >= 2 && mapPinch) {
+        const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        const dist = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+        setCameraAt(mapPinch.z0 + Math.log2(dist / mapPinch.d0), mapPinch.anchor, mid);
+        renderMap();
+      }
+    });
+    function endPointer(e) {
+      if (!mapPointers.has(e.pointerId)) return;
+      mapPointers.delete(e.pointerId);
+      const pts = [...mapPointers.values()];
+      if (pts.length === 1) {
+        mapDrag = { x: pts[0].x, y: pts[0].y };
+        mapPinch = null;
+      } else if (pts.length >= 2) {
+        mapPinch = { d0: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)), z0: cam.zoom, anchor: screenToLatLng((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2) };
+        mapDrag = null;
+      } else {
+        mapDrag = null; mapPinch = null;
+        saveKey("zoom", Math.round(cam.zoom));
+      }
+    }
+    stage.addEventListener("pointerup", endPointer);
+    stage.addEventListener("pointercancel", endPointer);
+    window.addEventListener("resize", () => { if (state.tab === "map") renderMap(); });
+    stage.addEventListener("wheel", e => {
+      e.preventDefault();
+      const p = stagePoint(e);
+      const anchor = screenToLatLng(p.x, p.y);
+      setCameraAt(cam.zoom - e.deltaY * 0.0015, anchor, p);
+      renderMap();
+      saveKey("zoom", Math.round(cam.zoom));
+    }, { passive: false });
+  }
+
+  function polarToXY(degFromNorth, r) {
+    const rad = (degFromNorth - 90) * Math.PI / 180;
+    return [r * Math.cos(rad), r * Math.sin(rad)];
+  }
+
+  function sectorPath(cx, cy, a0, a1, rOut) {
+    const [x0, y0] = polarToXY(a0, rOut);
+    const [x1, y1] = polarToXY(a1, rOut);
+    const large = (a1 - a0) > 180 ? 1 : 0;
+    return `M ${cx.toFixed(2)} ${cy.toFixed(2)} L ${(cx + x0).toFixed(2)} ${(cy + y0).toFixed(2)} A ${rOut} ${rOut} 0 ${large} 1 ${(cx + x1).toFixed(2)} ${(cy + y1).toFixed(2)} Z`;
+  }
+
+  function selectDir(dirKey, scrollToGuide) {
+    state.selectedDir = dirKey;
+    sessionStorage.setItem("selectedDir", dirKey);
+    renderMapTab();
+    if (scrollToGuide) {
+      document.getElementById("chigiCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  function getBirthParams() {
+    const birthRawMs = parseKST(state.birthDate, state.birthTime, false);
+    const birthMs = parseKST(state.birthDate, state.birthTime, state.minus30);
+    const bp = kstParts(birthMs);
+    const bSolarY = getSolarYear(birthRawMs);
+    const bSolarM = getSolarMonthIdx(birthRawMs);
+    const bYStar = yearStar(bSolarY);
+    const bMStar = monthStar(bSolarY, bSolarM);
+    const bDayInfo = dayStarInfo(birthRawMs);
+    const bHourInfo = hourInfo(birthMs, bDayInfo.dun, bDayInfo.branchIdx);
+    return { bp, bYStar, bMStar, bDayInfo, bHourInfo };
+  }
+
+  function renderMapTab() {
+    const { bp, bYStar, bMStar, bDayInfo, bHourInfo } = getBirthParams();
+    document.getElementById("birthSummary").textContent =
+      `${state.birthDate} ${String(bp.hh).padStart(2,"0")}:${String(bp.mm).padStart(2,"0")}(${BRANCHES[bHourInfo.branchIdx]}시) · ${STEMS[bDayInfo.stemIdx]}${BRANCHES[bDayInfo.branchIdx]}일`;
+    document.getElementById("pYear").innerHTML = `<span class="num">${bYStar}</span>${STARS[bYStar].name.slice(0,2)}`;
+    document.getElementById("pMonth").innerHTML = `<span class="num">${bMStar}</span>${STARS[bMStar].name.slice(0,2)}`;
+    document.getElementById("pDay").innerHTML = `<span class="num">${bDayInfo.star}</span>${STARS[bDayInfo.star].name.slice(0,2)}`;
+    document.getElementById("pHour").innerHTML = `<span class="num">${bHourInfo.star}</span>${STARS[bHourInfo.star].name.slice(0,2)}`;
+
+    const tgtRawMs = parseKST(state.targetDate, state.targetTime, false);
+    const tgtMs = parseKST(state.targetDate, state.targetTime, state.minus30);
+    const tp = kstParts(tgtMs);
+    const wdNames = ["일","월","화","수","목","금","토"];
+    const tSolarY = getSolarYear(tgtRawMs);
+    const tSolarM = getSolarMonthIdx(tgtRawMs);
+    const tYStar = yearStar(tSolarY);
+    const tMStar = monthStar(tSolarY, tSolarM);
+    const tDayInfo = dayStarInfo(tgtRawMs);
+    const tHourInfo = hourInfo(tgtMs, tDayInfo.dun, tDayInfo.branchIdx);
+
+    document.getElementById("targetDateLabel").textContent =
+      `${state.targetDate} (${wdNames[new Date(state.targetDate + "T00:00:00").getDay()]}) · ${String(tp.hh).padStart(2,"0")}:${String(tp.mm).padStart(2,"0")}`;
+    document.getElementById("targetGanjiLabel").textContent =
+      `${STEMS[yearStemIdx(tSolarY)]}${BRANCHES[yearBranchIdx(tSolarY)]}년 · ${BRANCHES[(tSolarM + 2) % 12]}월 · ${STEMS[tDayInfo.stemIdx]}${BRANCHES[tDayInfo.branchIdx]}일(${tDayInfo.dun === "yang" ? "양둔" : "음둔"}) · ${BRANCHES[tHourInfo.branchIdx]}시`;
+
+    const opts = { includeBihwa: state.bihwa, strictMonthSal: state.wolsal };
+    const bYear = buildBoard(tYStar, yearBranchIdx(tSolarY), bYStar, bMStar, opts);
+    const bMonth = buildBoard(tMStar, (tSolarM + 2) % 12, bYStar, bMStar, opts);
+    const bDay = buildBoard(tDayInfo.star, tDayInfo.branchIdx, bYStar, bMStar, opts);
+    const bHour = buildBoard(tHourInfo.star, tHourInfo.branchIdx, bYStar, bMStar, opts);
+
+    const verdicts = {};
+    for (const d of DIRS) {
+      const k = d.key;
+      const hasYearMajorSal = bYear.evals[k].sals.some(s => s === "오황살" || s === "암검살" || s === "본명살");
+      const isDaegil = bYear.evals[k].good && bMonth.evals[k].good && bDay.evals[k].good;
+      const isGilOrDangi = !isDaegil && bMonth.evals[k].good && bDay.evals[k].good && !hasYearMajorSal;
+      const dayGrade = isGilOrDangi ? (bYear.evals[k].sals.length === 0 ? "길" : "단기") : "";
+      verdicts[k] = {
+        key: k, label: d.label,
+        long: isDaegil,
+        day: isGilOrDangi,
+        dayGrade,
+        hour: bDay.evals[k].good && bHour.evals[k].good,
+        y: bYear.evals[k], m: bMonth.evals[k], d: bDay.evals[k], h: bHour.evals[k]
+      };
+    }
+
+    const goodDirs = DIRS.filter(d => verdicts[d.key].long || verdicts[d.key].day || verdicts[d.key].hour);
+    if (!state.selectedDir || !verdicts[state.selectedDir]) state.selectedDir = goodDirs.length ? goodDirs[0].key : "N";
+
+    document.getElementById("mapBadge").textContent = `편각 ${state.decl}° · ${state.layer === "all" ? "전체 겹쳐보기" : state.layer === "long" ? "대길(연·월·일)" : state.layer === "day" ? "길·단기(월+일)" : "시간(일+시)"}`;
+    lastVerdicts = verdicts;
+    lastGoodDirs = goodDirs;
+    const secBtn = document.getElementById("btnSectorToggle");
+    secBtn.textContent = state.showSectors ? "방위선 ON" : "방위선 OFF";
+    secBtn.classList.toggle("off", !state.showSectors);
+    renderMap();
+
+    const chigiTabsEl = document.getElementById("chigiTabs");
+    const tabList = goodDirs.length ? goodDirs : DIRS;
+    chigiTabsEl.innerHTML = tabList.map(d => {
+      const v = verdicts[d.key];
+      const marks = [v.long ? "대길" : "", v.day ? v.dayGrade : "", v.hour ? "시간" : ""].filter(Boolean).join("·");
+      return `<button class="chigi-tab ${state.selectedDir === d.key ? "active" : ""}" data-dir="${d.key}">${d.label}${marks ? ` (${marks})` : ""}</button>`;
+    }).join("");
+
+    const sv = verdicts[state.selectedDir];
+    document.getElementById("chigiTitle").textContent = `✨ ${state.targetDate} · ${sv.label}쪽 취기(取氣) 풀이`;
+    const chigiBody = document.getElementById("chigiBody");
+    const activeKinds = [];
+    if (sv.long) activeKinds.push({ kind: "long", name: "대길(연·월·일 · 긴 여행/이사)", star: sv.m.star, rel: sv.m.rel });
+    if (sv.day)  activeKinds.push({ kind: "day", name: `${sv.dayGrade}(월+일 · ${sv.dayGrade === "길" ? "1~3박·연반 무흉" : "짧은 국내 여행"})`, star: sv.d.star, rel: sv.d.rel });
+    if (sv.hour) activeKinds.push({ kind: "hour", name: "시간 외출(일+시 · 근거리)", star: sv.h.star, rel: sv.h.rel });
+
+    // 4반 중첩(초대길) 여부: 연·월·일 별이 모두 같고, 그 방위가 네 반 모두 길하며, 시반까지 좋은 때
+    let quadHours = null;
+    if (tYStar === tMStar && tMStar === tDayInfo.star &&
+        bYear.evals[state.selectedDir].good && bMonth.evals[state.selectedDir].good && bDay.evals[state.selectedDir].good) {
+      const hrs = [];
+      for (let hbi = 0; hbi < 12; hbi++) {
+        const tH = hourStarByIdx(tDayInfo.dun, tDayInfo.branchIdx, hbi);
+        if (tH !== tYStar) continue;
+        const bH = buildBoard(tH, hbi, bYStar, bMStar, opts);
+        if (bH.evals[state.selectedDir].good) hrs.push(BRANCHES[hbi]);
+      }
+      if (hrs.length) quadHours = hrs;
+    }
+    const fmtHourRange = h => `${h}시(${BRANCH_RANGES[h] || ""})`;
+    const quadNote = quadHours
+      ? `<div class="chigi-quad-note">🌟 <strong>초대길 · 4반 중첩일</strong> — ${quadHours.map(fmtHourRange).join(" · ")} 시작 전에 목적지에 도착해 그 2시간을 현지에서 보내세요. 출발 시각은 이동 시간에 맞춰 역산하면 됩니다.</div>`
+      : "";
+
+    if (activeKinds.length === 0) {
+      chigiBody.innerHTML = `${quadNote}<div class="chigi-empty">선택하신 <strong>${sv.label}쪽</strong>은 현재 날짜·시각 기준으로 흉살이나 상극이 걸려 길방에 해당하지 않아요.</div>`;
+    } else {
+      chigiBody.innerHTML = quadNote + activeKinds.map(item => {
+        const stInfo = STARS[item.star];
+        return `<div class="chigi-box" style="margin-bottom:8px;">
+          <div class="chigi-row"><span class="chigi-lbl">${item.name} · ${item.star} ${stInfo.name} (${item.rel})</span></div>
+          <div class="chigi-row"><span class="chigi-lbl">얻는 기운</span>${stInfo.luck}</div>
+          <div class="chigi-row"><span class="chigi-lbl">추천 장소</span>${stInfo.place}</div>
+          <div class="chigi-row"><span class="chigi-lbl">추천 음식</span>${stInfo.food}</div>
+          <div class="chigi-row"><span class="chigi-lbl">행동 팁</span>${stInfo.action}</div>
+          <div class="chigi-row depart"><span class="chigi-lbl">출발 시간</span>${DEPART_TIPS[item.kind]}</div>
+        </div>`;
+      }).join("");
+    }
+
+    const longList = DIRS.filter(d => verdicts[d.key].long).map(d => d.label);
+    const dayList  = DIRS.filter(d => verdicts[d.key].day).map(d => d.label);
+    const hourList = DIRS.filter(d => verdicts[d.key].hour).map(d => d.label);
+    document.getElementById("sortSummary").innerHTML = `
+      <span><strong style="color:var(--long)">대길:</strong> ${longList.length ? longList.join(", ") : "없음"}</span>
+      <span><strong style="color:var(--day)">길·단기:</strong> ${dayList.length ? dayList.join(", ") : "없음"}</span>
+      <span><strong style="color:var(--hour)">시간:</strong> ${hourList.length ? hourList.join(", ") : "없음"}</span>
+    `;
+
+    const sortedDirs = [...DIRS].sort((a, b) => {
+      const va = verdicts[a.key], vb = verdicts[b.key];
+      const score = v => {
+        if (state.sortMode === "long") return (v.long ? 100 : 0) + (v.day ? 10 : 0) + (v.hour ? 1 : 0);
+        if (state.sortMode === "day")  return (v.day ? 100 : 0) + (v.long ? 10 : 0) + (v.hour ? 1 : 0);
+        if (state.sortMode === "hour") return (v.hour ? 100 : 0) + (v.day ? 10 : 0) + (v.long ? 1 : 0);
+        return 0;
+      };
+      return score(vb) - score(va);
+    });
+
+    document.getElementById("dirList").innerHTML = sortedDirs.map(d => {
+      const v = verdicts[d.key];
+      const badges = [];
+      if (v.long) badges.push(`<span class="badge long">대길(연·월·일) 吉</span>`);
+      if (v.day)  badges.push(`<span class="badge day">${v.dayGrade}(월+일) 吉</span>`);
+      if (v.hour) badges.push(`<span class="badge hour">시간(일+시) 吉</span>`);
+      if (badges.length === 0) badges.push(`<span class="badge bad">길방 없음</span>`);
+      const fmt = (lbl, ev) => `${lbl}:${STARS[ev.star].short}(${ev.sals.length ? ev.sals.join("·") : ev.rel})`;
+      return `<div class="dir-row ${state.selectedDir === d.key ? "selected" : ""}" data-dir="${d.key}">
+        <div class="dir-name">${d.label}</div>
+        <div>
+          <div class="dir-badges">${badges.join("")}</div>
+          <div class="dir-detail">${fmt("년", v.y)} · ${fmt("월", v.m)} · ${fmt("일", v.d)} · ${fmt("시", v.h)}</div>
+        </div>
+      </div>`;
+    }).join("");
+
+    const boards = [
+      { title: "년반 (年盤)", sub: `${STARS[bYear.centerStar].short} 중궁`, b: bYear, mark: "long" },
+      { title: "월반 (月盤)", sub: `${STARS[bMonth.centerStar].short} 중궁`, b: bMonth, mark: "long" },
+      { title: "일반 (日盤)", sub: `${STARS[bDay.centerStar].short} · ${tDayInfo.dun === "yang" ? "양둔" : "음둔"}`, b: bDay, mark: "day" },
+      { title: "시반 (時盤)", sub: `${STARS[bHour.centerStar].short} · ${BRANCHES[tHourInfo.branchIdx]}시`, b: bHour, mark: "day" }
+    ];
+    const order = state.northUp ? GRID_NORTH_UP : GRID_SOUTH_UP;
+    document.getElementById("btnFlipNorth").textContent = state.northUp ? "북쪽 위(지도 기준)" : "남쪽 위(전통 기준)";
+    document.getElementById("gridsWrap").innerHTML = boards.map(item => {
+      const cells = order.map(pos => {
+        const st = item.b.posStar[pos];
+        if (pos === "C") return `<div class="cell center-cell"><span class="dir">중궁</span><span class="st">${STARS[st].short}</span></div>`;
+        const ev = item.b.evals[pos];
+        const cls = ev.good ? (item.mark === "long" ? "good-long" : "good-day") : "";
+        const tags = ev.sals.map(s => `<span class="tag sal">${s.replace("살","")}</span>`).join("") +
+                     (ev.good ? `<span class="tag me">${ev.rel}</span>` : "");
+        return `<div class="cell ${cls}"><span class="dir">${DIR_NAME_MAP[pos]}</span><span class="st">${STARS[st].short}</span><div class="tags">${tags}</div></div>`;
+      }).join("");
+      return `<div class="board-box"><div class="board-head"><span>${item.title}</span><span class="sub">${item.sub}</span></div><div class="loshu">${cells}</div></div>`;
+    }).join("");
+
+    document.querySelectorAll("#layerGroup .chip").forEach(c => c.classList.toggle("active", c.dataset.layer === state.layer));
+    document.querySelectorAll("#declGroup .chip").forEach(c => c.classList.toggle("active", Number(c.dataset.decl) === state.decl));
+    document.querySelectorAll("#zoomGroup .chip").forEach(c => c.classList.toggle("active", Number(c.dataset.zoom) === state.zoom));
+    document.querySelectorAll("#sortGroup .chip").forEach(c => c.classList.toggle("active", c.dataset.sort === state.sortMode));
+  }
+
+  function formatKRDate(dt) {
+    return `${String(dt.getFullYear()).slice(2)}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일`;
+  }
+  function formatISO(dt) {
+    return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+  }
+
+  function renderTravelTab() {
+    const { bYStar, bMStar } = getBirthParams();
+    const opts = { includeBihwa: state.bihwa, strictMonthSal: state.wolsal };
+    const goal = parseGoalQuery(state.goalQuery);
+
+    const todayKst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+    const startDt = new Date(todayKst + "T00:00:00");
+    const endDt = new Date(startDt);
+    endDt.setDate(endDt.getDate() + 364);
+
+    document.getElementById("travelSub").textContent =
+      `${state.addr}에서 · ${todayKst} ~ ${formatISO(endDt)} (365일) · ${goal.label}`;
+
+    const bannerEl = document.getElementById("goalBanner");
+    if (state.goalQuery.trim()) {
+      bannerEl.classList.remove("hidden");
+      bannerEl.innerHTML = `<strong>${goal.label}</strong>: ${goal.desc}`;
+    } else {
+      bannerEl.classList.add("hidden");
+    }
+
+    const dirStats = {};
+    DIRS.forEach(d => {
+      dirStats[d.key] = {
+        key: d.key, label: d.label, palace: d.palace,
+        daegil: 0, quad: 0, gil: 0, dangi: 0,
+        best: null,
+        quadDays: [],
+        daegilDays: [],
+        blockCounts: {}
+      };
+    });
+
+    for (let i = 0; i < 365; i++) {
+      const curDt = new Date(startDt);
+      curDt.setDate(curDt.getDate() + i);
+      const iso = formatISO(curDt);
+      const startMs = parseKST(iso, "00:00", false);
+      const endMs = parseKST(iso, "23:59", false);
+      if (getSolarMonthIdx(startMs) !== getSolarMonthIdx(endMs)) {
+        continue; // 절입일 제외
+      }
+      const noonMs = parseKST(iso, "12:00", false);
+      const sY = getSolarYear(noonMs);
+      const sM = getSolarMonthIdx(noonMs);
+
+      const tY = yearStar(sY);
+      const tM = monthStar(sY, sM);
+      const tD = dayStarInfo(noonMs);
+
+      const bY = buildBoard(tY, yearBranchIdx(sY), bYStar, bMStar, opts);
+      const bM = buildBoard(tM, (sM + 2) % 12, bYStar, bMStar, opts);
+      const bD = buildBoard(tD.star, tD.branchIdx, bYStar, bMStar, opts);
+
+      const isThreeSame = (tY === tM && tM === tD.star);
+      let hourBoards = null;
+      if (isThreeSame) {
+        hourBoards = [];
+        for (let hbi = 0; hbi < 12; hbi++) {
+          const tH = hourStarByIdx(tD.dun, tD.branchIdx, hbi);
+          if (tH === tY) {
+            hourBoards.push({ hbi, bH: buildBoard(tH, hbi, bYStar, bMStar, opts) });
+          }
+        }
+      }
+
+      for (const d of DIRS) {
+        const st = dirStats[d.key];
+        const ey = bY.evals[d.key], em = bM.evals[d.key], ed = bD.evals[d.key];
+
+        let isQuadMatch = false;
+        let quadHours = null;
+        if (isThreeSame && ey.good && em.good && ed.good && hourBoards) {
+          const goodHrs = hourBoards
+            .filter(hb => hb.bH.evals[d.key].good)
+            .map(hb => `${BRANCHES[hb.hbi]}시`);
+          if (goodHrs.length > 0) {
+            isQuadMatch = true;
+            quadHours = goodHrs;
+            st.quad++;
+            st.quadDays.push({
+              iso, dt: curDt, wd: ["일","월","화","수","목","금","토"][curDt.getDay()],
+              hours: goodHrs, star: ey.star, rel: ey.rel
+            });
+          }
+        }
+        let grade = null;
+        const wdStr = ["일","월","화","수","목","금","토"][curDt.getDay()];
+        if (em.good && ed.good) {
+          if (ey.good) {
+            grade = "대길"; st.daegil++;
+            st.daegilDays.push({
+              iso, dt: curDt, wd: wdStr,
+              dirKey: d.key, dirLabel: d.label, palace: d.palace,
+              yStar: tY, mStar: tM, dStar: tD.star,
+              dirMonthStar: em.star, rel: em.rel
+            });
+          }
+          else if (ey.sals.length === 0) { grade = "길"; st.gil++; }
+          else if (!ey.sals.some(s => s === "오황살" || s === "암검살" || s === "본명살")) {
+            grade = "단기"; st.dangi++;
+          } else {
+            ey.sals.forEach(s => { const lbl = `연반 ${s}`; st.blockCounts[lbl] = (st.blockCounts[lbl] || 0) + 1; });
+          }
+        } else {
+          if (ey.sals.length) ey.sals.forEach(s => { const lbl = `연반 ${s}`; st.blockCounts[lbl] = (st.blockCounts[lbl] || 0) + 1; });
+          if (em.sals.length) em.sals.forEach(s => { const lbl = `월반 ${s}`; st.blockCounts[lbl] = (st.blockCounts[lbl] || 0) + 1; });
+        }
+
+        if (grade) {
+          const gradeScore = isQuadMatch ? 400 : (grade === "대길" ? 300 : grade === "길" ? 200 : 100);
+          const goalIdxM = goal.stars.indexOf(em.star);
+          const goalIdxD = goal.stars.indexOf(ed.star);
+          const goalScore = (goalIdxM >= 0 ? (40 - goalIdxM * 8) : 0) + (goalIdxD >= 0 ? (20 - goalIdxD * 4) : 0);
+          const relScore = (em.rel === "생기" ? 10 : em.rel === "퇴기" ? 5 : 2);
+          const totalScore = gradeScore + goalScore + relScore;
+
+          if (!st.best || totalScore > st.best.score) {
+            st.best = {
+              iso, dt: curDt, wd: ["일","월","화","수","목","금","토"][curDt.getDay()],
+              grade: isQuadMatch ? "4반중첩 초대길" : grade,
+              hours: quadHours,
+              score: totalScore,
+              yStar: tY, mStar: tM, dStar: tD.star,
+              dirMonthStar: em.star, dirDayStar: ed.star,
+              goalMatched: goalIdxM >= 0 || goalIdxD >= 0
+            };
+          }
+        }
+      }
+    }
+
+    // Pick Hero Best Day across all 8 directions
+    const candidates = DIRS.map(d => dirStats[d.key]).filter(s => s.best);
+    candidates.sort((a, b) => b.best.score - a.best.score);
+    const heroStat = candidates[0] || null;
+    const heroEl = document.getElementById("travelHero");
+
+    if (!heroStat) {
+      heroEl.innerHTML = `<div class="hero-desc">365일 범위에서 조건에 맞는 취기 여행일이 나오지 않았어요. 설정에서 비화 포함을 켜거나 월명살 제외를 풀어 보세요.</div>`;
+    } else {
+      const b = heroStat.best;
+      const stInfo = STARS[b.dirMonthStar];
+      const addDays = (base, days) => { const n = new Date(base); n.setDate(n.getDate() + days); return `${n.getMonth()+1}/${n.getDate()}`; };
+      const addMonths = (base, ms) => { const n = new Date(base); n.setMonth(n.getMonth() + ms); return `${String(n.getFullYear()).slice(2)}년 ${n.getMonth()+1}월`; };
+      const dayEffects = [4, 7, 10, 13].map(x => addDays(b.dt, x)).join(" · ");
+      const monEffects = [4, 7, 10, 13].map(x => addMonths(b.dt, x)).join(" · ");
+
+      heroEl.innerHTML = `
+        <div>
+          <div class="hero-lbl">가장 좋은 날${goal.stars.length ? ` (${goal.label})` : ""}</div>
+          <div class="hero-date">${formatKRDate(b.dt)}</div>
+          <div class="hero-date-sub">${b.wd}요일 · ${heroStat.label}(${heroStat.palace}) · <strong>${b.grade}</strong></div>
+        </div>
+        <div class="hero-stars">
+          <div class="hero-star-item"><strong>${STARS[b.yStar].pure}</strong><span>연반</span></div>
+          <div class="hero-star-item"><strong>${STARS[b.mStar].pure}</strong><span>월반</span></div>
+          <div class="hero-star-item"><strong>${STARS[b.dStar].pure}</strong><span>일반</span></div>
+          ${b.hours ? `<div class="hero-star-item"><strong>${STARS[b.yStar].pure}</strong><span>시반(${b.hours.join("·")})</span></div>` : ""}
+        </div>
+        <div class="hero-desc">
+          <div><strong>받는 기운(${STARS[b.dirMonthStar].pure}):</strong> ${stInfo.luck}.</div>
+          <div style="margin-top:3px;"><strong>추천 행동:</strong> ${stInfo.food} / ${stInfo.place}</div>
+          <div style="margin-top:3px;"><strong>출발 시간:</strong> ${b.hours && b.hours.length ? `${b.hours.map(h => `${h}(${BRANCH_RANGES[h.replace("시","")] || ""})`).join(" · ")} 시작 전에 도착해 그 2시간을 현지에서 보내세요 (출발은 이동 시간에 맞춰 역산)` : "그날 편한 때에 출발하되, 출발 시반(2시간)의 흉살만 피하세요"}</div>
+          <div style="margin-top:3px;color:var(--hanji-muted);"><strong>효과를 보는 때:</strong> ${dayEffects}, ${monEffects}</div>
+          <div class="hero-actions"><button class="btn-step" id="btnJumpHero" data-iso="${b.iso}" data-dir="${heroStat.key}" style="margin-top:6px;padding:5px 10px;font-size:11.5px;">이 날 지도에서 보기 →</button></div>
+        </div>
+      `;
+    }
+
+    // Sort summary table rows
+    const sortMode = state.travelSort === "dir" ? "dir" : "date";
+    const rows = DIRS.map(d => dirStats[d.key]);
+    if (sortMode === "date") {
+      rows.sort((a, b) => {
+        const sa = a.best ? (a.best.score * 100 + a.daegil * 3 + a.gil * 2 + a.dangi) : -1;
+        const sb = b.best ? (b.best.score * 100 + b.daegil * 3 + b.gil * 2 + b.dangi) : -1;
+        return sb - sa;
+      });
+    }
+
+    document.getElementById("travelTbody").innerHTML = rows.map(st => {
+      const isHero = heroStat && st.key === heroStat.key;
+      const b = st.best;
+      let bestHtml = "—";
+      let descHtml = "";
+      if (b) {
+        bestHtml = `<strong>${formatKRDate(b.dt)}</strong><span>${b.wd}요일 · ${b.grade}</span>`;
+        const mInfo = STARS[b.dirMonthStar];
+        const badge = (goal.stars.length && b.goalMatched) ? `<span class="match-pill">맞춤 추천</span>` : "";
+        descHtml = `${badge}<strong>${mInfo.pure}</strong> · ${mInfo.luck}`;
+      } else {
+        const topBlocks = Object.entries(st.blockCounts).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join(" · ");
+        descHtml = `<span style="color:var(--hanji-muted)">${topBlocks || "길방 조건 미충족"}</span>`;
+      }
+      return `<tr class="${isHero ? "best-row" : ""} ${b ? "clickable" : ""}" data-iso="${b ? b.iso : ""}" data-dir="${st.key}">
+        <td class="td-dir"><strong>${st.label}</strong><span>${st.palace}</span></td>
+        <td class="td-num quad">${st.quad || "·"}</td>
+        <td class="td-num">${st.daegil || "·"}</td>
+        <td class="td-num">${st.gil || "·"}</td>
+        <td class="td-num">${st.dangi || "·"}</td>
+        <td class="td-best ${b && b.grade.includes("대길") ? "hot" : ""}">${bestHtml}</td>
+        <td>${descHtml}</td>
+      </tr>`;
+    }).join("");
+
+    // Render 초대길 / 대길 date list (날짜순 vs 방위순, with monthly grouping when > 10)
+    const renderItemsOrMonths = (items, itemHtmlFn) => {
+      if (!items.length) return `<div style="font-size:12px;color:var(--hanji-muted);padding:6px 0;">해당 날짜가 없어요.</div>`;
+      if (items.length <= 10) {
+        return `<div style="display:flex;flex-wrap:wrap;gap:6px;">${items.map(itemHtmlFn).join("")}</div>`;
+      }
+      const byMonth = [];
+      const mapM = new Map();
+      items.forEach(it => {
+        const mk = `${String(it.dt.getFullYear()).slice(2)}년 ${it.dt.getMonth() + 1}월`;
+        if (!mapM.has(mk)) { const arr = []; mapM.set(mk, arr); byMonth.push([mk, arr]); }
+        mapM.get(mk).push(it);
+      });
+      return `<div style="display:flex;flex-direction:column;gap:6px;">` +
+        byMonth.map(([mk, arr]) =>
+          `<details style="border:1px solid var(--hanji-line);border-radius:10px;padding:7px 10px;background:rgba(255,255,255,0.45);">` +
+          `<summary style="cursor:pointer;font-size:12.5px;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center;"><span>📅 ${mk}</span><span style="font-size:11.5px;color:var(--hanji-muted);">${arr.length}일 ▾</span></summary>` +
+          `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${arr.map(itemHtmlFn).join("")}</div>` +
+          `</details>`
+        ).join("") + `</div>`;
+    };
+
+    const detailEl = document.getElementById("travelDetailList");
+    if (sortMode === "date") {
+      const allQuad = [];
+      const allDaegil = [];
+      DIRS.forEach(d => {
+        dirStats[d.key].quadDays.forEach(q => allQuad.push({ ...q, dirKey: d.key, dirLabel: d.label, palace: d.palace }));
+        dirStats[d.key].daegilDays.forEach(x => allDaegil.push(x));
+      });
+      allQuad.sort((a, b) => a.iso.localeCompare(b.iso));
+      allDaegil.sort((a, b) => a.iso.localeCompare(b.iso));
+
+      detailEl.innerHTML = `
+        <div class="q-box" style="margin-bottom:10px;">
+          <div class="q-title" style="color:#8e5a16;">🌟 초대길 · 4반 중첩 무흉 (${allQuad.length}건)</div>
+          ${renderItemsOrMonths(allQuad, q =>
+            `<button class="q-chip" data-jiso="${q.iso}" data-jdir="${q.dirKey}"><strong>${formatKRDate(q.dt)}(${q.wd})</strong> · ${q.dirLabel} · ${q.hours.join("·")}</button>`
+          )}
+        </div>
+        <div class="q-box">
+          <div class="q-title">🏮 대길 · 연·월·일반 길방 (${allDaegil.length}건)</div>
+          ${renderItemsOrMonths(allDaegil, x =>
+            `<button class="q-chip" data-jiso="${x.iso}" data-jdir="${x.dirKey}"><strong>${formatKRDate(x.dt)}(${x.wd})</strong> · ${x.dirLabel}(${STARS[x.dirMonthStar].pure})</button>`
+          )}
+        </div>
+      `;
+    } else {
+      const dirBlocks = DIRS.map(d => dirStats[d.key]).filter(st => st.quadDays.length > 0 || st.daegilDays.length > 0);
+      detailEl.innerHTML = dirBlocks.map(st => `
+        <div class="q-box" style="margin-bottom:10px;">
+          <div class="q-title">🧭 ${st.label}(${st.palace}) · 초대길 ${st.quadDays.length}건 · 대길 ${st.daegilDays.length}건</div>
+          ${st.quadDays.length ? `
+            <div style="font-size:11.5px;font-weight:700;color:#8e5a16;margin:4px 0;">🌟 초대길 (4반 중첩)</div>
+            ${renderItemsOrMonths(st.quadDays, q =>
+              `<button class="q-chip" data-jiso="${q.iso}" data-jdir="${st.key}"><strong>${formatKRDate(q.dt)}(${q.wd})</strong> · ${q.hours.join("·")}</button>`
+            )}
+          ` : ""}
+          ${st.daegilDays.length ? `
+            <div style="font-size:11.5px;font-weight:700;margin:8px 0 4px;">🏮 대길 (연·월·일반)</div>
+            ${renderItemsOrMonths(st.daegilDays, x =>
+              `<button class="q-chip" data-jiso="${x.iso}" data-jdir="${st.key}"><strong>${formatKRDate(x.dt)}(${x.wd})</strong> · ${STARS[x.dirMonthStar].pure}</button>`
+            )}
+          ` : ""}
+        </div>
+      `).join("");
+    }
+    detailEl.querySelectorAll("[data-jiso]").forEach(btn => {
+      btn.addEventListener("click", () => jumpToDateDir(btn.dataset.jiso, btn.dataset.jdir));
+    });
+
+    document.querySelectorAll("#goalChips .q-chip").forEach(c => {
+      c.classList.toggle("active", c.dataset.q === state.goalQuery);
+    });
+    document.querySelectorAll("#travelSortGroup .chip").forEach(c => {
+      c.classList.toggle("active", c.dataset.tsort === sortMode);
+    });
+  }
+
+  function switchTab(tab) {
+    state.tab = tab;
+    sessionStorage.setItem("activeTab", tab);
+    document.getElementById("navMap").classList.toggle("active", tab === "map");
+    document.getElementById("navTravel").classList.toggle("active", tab === "travel");
+    document.getElementById("tabMap").classList.toggle("hidden", tab !== "map");
+    document.getElementById("tabTravel").classList.toggle("hidden", tab !== "travel");
+    if (tab === "travel") renderTravelTab();
+    else renderMapTab();
+  }
+
+  document.getElementById("navMap").addEventListener("click", () => switchTab("map"));
+  document.getElementById("navTravel").addEventListener("click", () => switchTab("travel"));
+
+  function shiftDate(days) {
+    const dt = new Date(state.targetDate + "T00:00:00");
+    dt.setDate(dt.getDate() + days);
+    const iso = formatISO(dt);
+    elTargetDate.value = iso;
+    state.targetDate = iso;
+    state.selectedDir = "";
+    renderMapTab();
+  }
+  document.getElementById("btnPrevDay").addEventListener("click", () => shiftDate(-1));
+  document.getElementById("btnNextDay").addEventListener("click", () => shiftDate(1));
+  document.getElementById("btnShowChigi").addEventListener("click", () => {
+    document.getElementById("chigiCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+
+  document.getElementById("layerGroup").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    saveKey("layer", b.dataset.layer);
+    if (b.dataset.layer !== "all") saveKey("sortMode", b.dataset.layer);
+    renderMapTab();
+  });
+  document.getElementById("sortGroup").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    saveKey("sortMode", b.dataset.sort);
+    renderMapTab();
+  });
+  document.getElementById("declGroup").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    saveKey("decl", Number(b.dataset.decl)); renderMapTab();
+  });
+  function setZoomHome(z) {
+    const nz = Math.min(17, Math.max(3, z));
+    saveKey("zoom", nz);
+    cam.zoom = nz;
+    cam.lat = state.lat; cam.lng = state.lng;
+    renderMapTab();
+  }
+  document.getElementById("zoomGroup").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    setZoomHome(Number(b.dataset.zoom));
+  });
+  document.getElementById("btnZoomIn").addEventListener("click", () => setZoomHome(cam.zoom + 1));
+  document.getElementById("btnZoomOut").addEventListener("click", () => setZoomHome(cam.zoom - 1));
+  document.getElementById("btnRecenter").addEventListener("click", () => {
+    centerOnHome(true);
+    renderMapTab();
+  });
+  document.getElementById("btnSectorToggle").addEventListener("click", () => {
+    saveKey("showSectors", !state.showSectors);
+    renderMapTab();
+  });
+  document.getElementById("btnFlipNorth").addEventListener("click", () => {
+    saveKey("northUp", !state.northUp); renderMapTab();
+  });
+
+  document.getElementById("compassOverlay").addEventListener("click", e => {
+    const t = e.target.closest(".tap-badge");
+    if (t && t.dataset.dir) selectDir(t.dataset.dir, true);
+  });
+  document.getElementById("chigiTabs").addEventListener("click", e => {
+    const t = e.target.closest(".chigi-tab");
+    if (t && t.dataset.dir) selectDir(t.dataset.dir, false);
+  });
+  document.getElementById("dirList").addEventListener("click", e => {
+    const r = e.target.closest(".dir-row");
+    if (r && r.dataset.dir) selectDir(r.dataset.dir, true);
+  });
+
+  // Goal question events
+  function applyGoal(q) {
+    saveKey("goalQuery", q);
+    elGoalInput.value = q;
+    saveKey("travelSort", "date");
+    renderTravelTab();
+  }
+  document.getElementById("btnGoalSearch").addEventListener("click", () => applyGoal(elGoalInput.value.trim()));
+  elGoalInput.addEventListener("keydown", e => { if (e.key === "Enter") applyGoal(elGoalInput.value.trim()); });
+  document.getElementById("goalChips").addEventListener("click", e => {
+    const b = e.target.closest(".q-chip"); if (!b) return;
+    applyGoal(b.dataset.q);
+  });
+  document.getElementById("travelSortGroup").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    saveKey("travelSort", b.dataset.tsort);
+    renderTravelTab();
+  });
+
+  function findBestHourForDayDir(iso, dirKey) {
+    if (!iso || !dirKey) return null;
+    const { bYStar, bMStar } = getBirthParams();
+    const tMidMs = parseKST(iso, "12:00", false);
+    const sY = getSolarYear(tMidMs);
+    const sM = getSolarMonthIdx(tMidMs);
+    const tY = yearStar(sY);
+    const tM = monthStar(sY, sM);
+    const tD = dayStarInfo(tMidMs);
+    const isQuadBase = (tY === tM && tM === tD.star);
+
+    let bestH = null;
+    let bestScore = -1;
+    for (let hbi = 0; hbi < 12; hbi++) {
+      const tH = hourStarByIdx(tD.dun, tD.branchIdx, hbi);
+      const hb = buildBoard(tH, hbi, bYStar, bMStar, { includeBihwa: state.bihwa, strictMonthSal: state.wolsal });
+      const eh = hb.evals[dirKey];
+      if (!eh || !eh.good) continue;
+      const quadMatch = isQuadBase && tH === tY;
+      const relScore = eh.rel === "생기" ? 30 : eh.rel === "퇴기" ? 20 : 10;
+      const daytimeBonus = (hbi >= 4 && hbi <= 10) ? 3 : 0; // 진~술시(07:30~21:30) 활동 시간대 소폭 우대
+      const score = (quadMatch ? 1000 : 0) + relScore + daytimeBonus;
+      if (score > bestScore) {
+        bestScore = score;
+        bestH = hbi;
+      }
+    }
+    if (bestH === null) return null;
+    return hourStartTimeStr(bestH, state.minus30);
+  }
+
+  function jumpToDateDir(iso, dirKey) {
+    if (!iso) return;
+    state.targetDate = iso;
+    elTargetDate.value = iso;
+    const bestTime = findBestHourForDayDir(iso, dirKey);
+    if (bestTime) {
+      userFixedTime = true;
+      state.targetTime = bestTime;
+      elTargetTime.value = bestTime;
+    }
+    state.selectedDir = dirKey;
+    sessionStorage.setItem("selectedDir", dirKey);
+    switchTab("map");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  document.getElementById("travelHero").addEventListener("click", e => {
+    const b = e.target.closest("#btnJumpHero");
+    if (b) jumpToDateDir(b.dataset.iso, b.dataset.dir);
+  });
+  document.getElementById("travelTbody").addEventListener("click", e => {
+    const tr = e.target.closest("tr.clickable");
+    if (tr && tr.dataset.iso) jumpToDateDir(tr.dataset.iso, tr.dataset.dir);
+  });
+
+  elBirthDate.addEventListener("change", () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(elBirthDate.value)) { elBirthDate.value = state.birthDate; return; }
+    saveKey("birthDate", elBirthDate.value); renderMapTab();
+  });
+  elBirthTime.addEventListener("change", () => {
+    if (!/^\d{2}:\d{2}$/.test(elBirthTime.value)) { elBirthTime.value = state.birthTime; return; }
+    saveKey("birthTime", elBirthTime.value); renderMapTab();
+  });
+  elTargetDate.addEventListener("change", () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(elTargetDate.value)) { elTargetDate.value = state.targetDate; return; }
+    state.targetDate = elTargetDate.value; state.selectedDir = ""; renderMapTab();
+  });
+  elTargetTime.addEventListener("change", () => {
+    if (!/^\d{2}:\d{2}$/.test(elTargetTime.value)) { elTargetTime.value = state.targetTime; return; }
+    userFixedTime = true;
+    state.targetTime = elTargetTime.value;
+    state.selectedDir = "";
+    renderMapTab();
+  });
+  setInterval(() => {
+    if (userFixedTime || state.tab !== "map") return;
+    const curD = nowKSTDate();
+    const curT = nowKSTTime();
+    if (curD !== state.targetDate || curT !== state.targetTime) {
+      state.targetDate = curD;
+      state.targetTime = curT;
+      elTargetDate.value = curD;
+      elTargetTime.value = curT;
+      renderMapTab();
+    }
+  }, 30000);
+  elMinus30.addEventListener("change", () => { saveKey("minus30", elMinus30.checked); renderMapTab(); });
+  elBihwa.addEventListener("change", () => { saveKey("bihwa", elBihwa.checked); renderMapTab(); });
+  elWolSal.addEventListener("change", () => { saveKey("wolsal", elWolSal.checked); renderMapTab(); });
+
+  // ── 주소 검색: Nominatim을 브라우저에서 직접 호출 (백엔드 없음) ──
+  const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
+
+  function parseLatLngQuery(q) {
+    const m = String(q).match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
+    if (!m) return null;
+    const lat = Number(m[1]), lng = Number(m[2]);
+    if (!isFinite(lat) || !isFinite(lng)) return null;
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { lat, lng };
+  }
+
+  function applyLocation(q, lat, lng, message) {
+    saveKey("addr", q);
+    saveKey("lat", lat);
+    saveKey("lng", lng);
+    elGeoStatus.textContent = message;
+    updateMapFrame();
+    centerOnHome(false);
+    renderMapTab();
+  }
+
+  async function doGeocode() {
+    const q = elAddr.value.trim();
+    if (!q) { elGeoStatus.textContent = "주소나 '위도,경도'를 입력해 주세요."; return; }
+    const btn = document.getElementById("btnGeocode");
+    btn.disabled = true;
+    const direct = parseLatLngQuery(q);
+    if (direct) {
+      applyLocation(q, direct.lat, direct.lng, `좌표로 적용됨: ${direct.lat.toFixed(4)}, ${direct.lng.toFixed(4)}`);
+      btn.disabled = false;
+      return;
+    }
+    elGeoStatus.textContent = "주소를 지도 좌표로 찾는 중...";
+    try {
+      const url = `${NOMINATIM_URL}?format=jsonv2&limit=1&accept-language=ko&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, { headers: { "Accept": "application/json" } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const list = await res.json();
+      if (!Array.isArray(list) || list.length === 0) {
+        elGeoStatus.textContent = "주소를 찾지 못했습니다. 도로명+건물번호나 동 이름으로 다시 입력해 보세요.";
+      } else {
+        const hit = list[0];
+        const lat = Number(hit.lat), lng = Number(hit.lon);
+        if (!isFinite(lat) || !isFinite(lng)) throw new Error("좌표 형식 오류");
+        const addr = (hit.display_name || q).replace(/,\s*대한민국$/, "");
+        applyLocation(q, lat, lng, `위치 반영됨: ${addr}`);
+      }
+    } catch (err) {
+      elGeoStatus.textContent = "주소 검색 서버(OpenStreetMap)에 연결하지 못했습니다. 잠시 뒤 다시 시도하거나 '위도,경도'(예: 37.5665, 126.9780)를 입력해 주세요.";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  document.getElementById("btnGeocode").addEventListener("click", doGeocode);
+  elAddr.addEventListener("keydown", e => { if (e.key === "Enter") doGeocode(); });
+
+  // ── 저장된 개인정보 초기화 ──
+  document.getElementById("btnResetData").addEventListener("click", () => {
+    const ok = window.confirm("이 브라우저에 저장된 주소·생년월일시·설정을 모두 지우고 기본값으로 돌아갑니다. 계속할까요?");
+    if (!ok) return;
+    try {
+      ["addr", "lat", "lng", "birthDate", "birthTime", "minus30", "bihwa", "wolsal", "decl",
+       "zoom", "layer", "sortMode", "northUp", "goalQuery", "travelSort", "showSectors"].forEach(k => localStorage.removeItem(k));
+      ["selectedDir", "activeTab"].forEach(k => sessionStorage.removeItem(k));
+    } catch (err) {}
+    elGeoStatus.textContent = "저장된 정보를 지웠습니다. 새로고침합니다...";
+    window.location.reload();
+  });
+
+  // ── PWA: 서비스 워커 등록 (http/https에서만) ──
+  if ("serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(err => {
+        console.warn("서비스 워커 등록 실패:", err);
+      });
+    });
+  }
+
+  updateMapFrame();
+  bindMapGestures();
+  switchTab(state.tab);
+})();
+</script>
+</body>
+</html>

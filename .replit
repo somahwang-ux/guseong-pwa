@@ -1,0 +1,11 @@
+run = "python3 server.py"
+entrypoint = "server.py"
+modules = ["python-3.11"]
+hidden = [".config", "venv", "__pycache__"]
+
+[nix]
+channel = "stable-24_11"
+
+[[ports]]
+localPort = 8080
+externalPort = 80
